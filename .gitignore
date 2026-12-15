@@ -13,9 +13,10 @@ venv/
 env/
 ENV/
 
-# IDE
+# IDE & local agent caches
 .vscode/
 .idea/
+.serena/
 *.swp
 *.swo
 
@@ -40,13 +41,13 @@ uploads/*.png
 uploads/*.heic
 uploads/*.HEIC
 
-# Tunnel
+# Tunnel outputs & throwaway scripts
 tunnel_url.txt
 pinggy_*.txt
 tunnel_*.txt
 tunnel_*.py
 
-# Build artifacts
+# Build artifacts & installers
 *.exe
 *.msi
 dist/
@@ -64,16 +65,18 @@ mobile/dist/
 mobile/*.apk
 mobile/*.ipa
 
-# Large files
+# Large installers
 Buzz_0.5.22_x64-setup_alpha-unsigned.exe
 ZCode-3.11.2-win-x64.exe
 
-# Test images
+# Root test images & JSON dumps
+IMG_*.jpg
+IMG_*.jpeg
+IMG_*.HEIC
+test_*.jpg
 test_ocr.jpg
 test_resized.jpg
-IMG_1226.jpg
-IMG_1227.jpg
 test_data/
-
-# IDE cache
-*.pyc
+colab_test_out.json
+end_to_end_test.json
+live_grade_colab.json

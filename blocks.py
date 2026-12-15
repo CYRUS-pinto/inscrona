@@ -1,27 +1,156 @@
+import io
 import re
 from pathlib import Path
 from typing import List, Dict, Any, Optional, Tuple, Union
-from PIL import Image, ImageOps
+from PIL import Image, ImageFilter, ImageOps, ImageStat
+
+def detect_exam_set(ocr_text: str) -> Optional[str]:
+    """Detects exam version/set labels (A-Z) in OCR text."""
+    if not ocr_text:
+        return None
+    match = re.search(
+        r"\b(?:(?:question\s+paper|paper)\s+)?(?:set|version)\b\s*[-:]?\s*([A-Za-z])\b",
+        ocr_text,
+        re.IGNORECASE
+    )
+    return match.group(1).upper() if match else None
 
 def clean_duplicate_ocr_loops(text: str) -> str:
-    """Removes runaway duplicate OCR passes from models like glm-ocr."""
+    """Removes runaway duplicate OCR passes and generic repeated N-line/phrase loops."""
     if not text:
         return ""
     # Strip markdown code fence markers
     text = re.sub(r'```(?:mark|ocr)?', '', text).strip()
-    
+
     # Check for repeated "I. PART-A" or "PART-A"
     occurrences = [m.start() for m in re.finditer(r'(?:^|\n)\s*(?:I[\.\s]+)?PART[-\s]*A', text, re.I)]
     if len(occurrences) >= 2 and occurrences[1] > 80:
         text = text[:occurrences[1]].strip()
-        
+
     # Check for "3|Page" or page numbers
     if "3|Page" in text:
         text = text.split("3|Page")[0].strip()
     elif "3 | Page" in text:
         text = text.split("3 | Page")[0].strip()
-        
-    return text.strip()
+
+    # Generic consecutive & repeated-line loop detector (>=3 occurrences of a non-trivial line)
+    lines = text.splitlines()
+    cleaned_lines: List[str] = []
+    seen_counts: Dict[str, int] = {}
+    consec_norm = ""
+    consec_count = 0
+
+    for line in lines:
+        norm = re.sub(r'\s+', ' ', line).strip().lower()
+        if not norm:
+            cleaned_lines.append(line)
+            continue
+
+        if norm == consec_norm:
+            consec_count += 1
+        else:
+            consec_norm = norm
+            consec_count = 1
+
+        # Stop immediately if the same line repeats 3+ times consecutively
+        if consec_count >= 3 and len(norm) >= 12:
+            break
+
+        seen_counts[norm] = seen_counts.get(norm, 0) + 1
+        # Stop if a substantive line has already appeared 3+ times overall (multi-line loop)
+        if seen_counts[norm] >= 3 and len(norm) >= 18:
+            break
+
+        cleaned_lines.append(line)
+
+    result = "\n".join(cleaned_lines).strip()
+
+    # Also detect repeated 2-to-4-line block cycles (>=3 occurrences)
+    out_lines = result.splitlines()
+    for block_len in (2, 3, 4):
+        if len(out_lines) >= block_len * 3:
+            for i in range(len(out_lines) - block_len * 3 + 1):
+                blk = [re.sub(r'\s+', ' ', l).strip().lower() for l in out_lines[i:i + block_len]]
+                if sum(len(x) for x in blk) < 24:
+                    continue
+                nxt1 = [re.sub(r'\s+', ' ', l).strip().lower() for l in out_lines[i + block_len:i + block_len * 2]]
+                nxt2 = [re.sub(r'\s+', ' ', l).strip().lower() for l in out_lines[i + block_len * 2:i + block_len * 3]]
+                if blk == nxt1 == nxt2:
+                    result = "\n".join(out_lines[:i + block_len]).strip()
+                    out_lines = result.splitlines()
+                    break
+
+    return result
+
+
+_OCR_BOILERPLATE_RE = re.compile(
+    r"(no text is present|no readable text|blank page|cannot read|unable to read|\[diagram:\s*description\])",
+    re.I,
+)
+
+
+def assess_ocr_quality(raw_text: str) -> Dict[str, Any]:
+    """Pre-grading OCR quality gate. Prevents grading LLM hallucination on empty/failed OCR."""
+    cleaned = clean_duplicate_ocr_loops(raw_text or "")
+    stripped = _OCR_BOILERPLATE_RE.sub("", cleaned)
+    alnum_chars = re.findall(r"[A-Za-z0-9]", stripped)
+    if len(alnum_chars) < 15:
+        reason = "ocr_boilerplate_or_empty"
+        if _OCR_BOILERPLATE_RE.search(cleaned):
+            reason = "ocr_boilerplate_failure"
+        return {"ok": False, "cleaned_text": cleaned, "reason": reason, "char_count": len(alnum_chars)}
+    return {"ok": True, "cleaned_text": cleaned, "reason": "ok", "char_count": len(alnum_chars)}
+
+
+def check_image_quality(raw_bytes: bytes) -> Dict[str, Any]:
+    """Pre-OCR blur and darkness detector (pure Pillow, zero OpenCV dependency).
+    Flags dark, blank, or blurry sheets before spending OCR compute."""
+    try:
+        im = Image.open(io.BytesIO(raw_bytes)).convert("L")
+    except Exception as exc:
+        return {
+            "mean_brightness": 0.0,
+            "sharpness_score": 0.0,
+            "issues": ["unreadable_image"],
+            "recommended_action": "RETAKE",
+            "error": str(exc),
+        }
+
+    # Normalize size for consistent edge-energy measurement
+    if max(im.size) > 512:
+        scale = 512 / max(im.size)
+        im = im.resize((max(1, int(im.width * scale)), max(1, int(im.height * scale))), Image.BILINEAR)
+
+    mean_brightness = float(ImageStat.Stat(im).mean[0])
+    edges = im.filter(ImageFilter.FIND_EDGES)
+    if edges.width > 4 and edges.height > 4:
+        edges = edges.crop((2, 2, edges.width - 2, edges.height - 2))
+    sharpness_score = float(ImageStat.Stat(edges).stddev[0])
+
+    issues: List[str] = []
+    action = "ACCEPT"
+    if mean_brightness < 45.0:
+        issues.append("too_dark")
+        action = "RETAKE"
+    elif mean_brightness < 70.0:
+        issues.append("dim_lighting")
+        if action == "ACCEPT":
+            action = "WARN"
+
+    if sharpness_score < 10.0:
+        issues.append("blurry_or_blank")
+        action = "RETAKE"
+    elif sharpness_score < 18.0:
+        issues.append("slightly_blurry")
+        if action == "ACCEPT":
+            action = "WARN"
+
+    return {
+        "mean_brightness": round(mean_brightness, 1),
+        "sharpness_score": round(sharpness_score, 1),
+        "issues": issues,
+        "recommended_action": action,
+    }
 
 def detect_physical_ink_boxes(
     image_path: Union[str, Path],
@@ -348,4 +477,85 @@ def extract_student_identity(ocr_text: str) -> Dict[str, Optional[str]]:
         "subject": course,
         "program": prog,
         "semester": sem
+    }
+
+
+def detect_page_number(ocr_text: str) -> Optional[int]:
+    """Extracts written or printed page numbers from OCR text."""
+    if not ocr_text:
+        return None
+    
+    # 1. Check explicit page markers (e.g., Page 2 of 4, Page: 2, Pg. 3, Pg 3, P. 2)
+    match = re.search(r"\b(?:page|pg\.?|p\.)\s*[:]?\s*(\d{1,2})\b(?:\s*of\s*\d{1,2})?", ocr_text, re.I)
+    if match:
+        try:
+            num = int(match.group(1))
+            if 1 <= num <= 50:
+                return num
+        except ValueError:
+            pass
+
+    # 2. Check standalone dashed page markers on a line (e.g., - 1 -, — 2 —)
+    match_dash = re.search(r"^\s*[-–—_]\s*(\d{1,2})\s*[-–—_]\s*$", ocr_text, re.I | re.MULTILINE)
+    if match_dash:
+        try:
+            num = int(match_dash.group(1))
+            if 1 <= num <= 50:
+                return num
+        except ValueError:
+            pass
+
+    return None
+
+
+def order_pages_by_ocr(pages: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Automatically reorders booklet pages based on detected OCR page numbers."""
+    if not pages:
+        return {"pages": [], "reordered": False, "detected_numbers": []}
+
+    page_infos = []
+    detected_numbers = []
+    for idx, p in enumerate(pages):
+        ocr = str(p.get("ocr_text", ""))
+        det = detect_page_number(ocr)
+        detected_numbers.append(det)
+        page_infos.append({"page": p, "detected": det, "idx": idx})
+
+    non_none_dets = [d for d in detected_numbers if d is not None]
+    distinct_non_none = set(non_none_dets)
+
+    if len(distinct_non_none) >= 2:
+        sorted_infos = sorted(
+            page_infos,
+            key=lambda x: (0, x["detected"], x["idx"]) if x["detected"] is not None else (1, x["idx"], x["idx"])
+        )
+        ordered = [info["page"] for info in sorted_infos]
+    else:
+        ordered = list(pages)
+
+    reordered = [id(p) for p in ordered] != [id(p) for p in pages]
+    return {
+        "pages": ordered,
+        "reordered": reordered,
+        "detected_numbers": detected_numbers
+    }
+
+
+def check_roll_number_mismatch(submitted_reg: Optional[str], ocr_text: str) -> Dict[str, Any]:
+    """Flags when OCR header roll number differs from submitted roll number."""
+    detected = extract_student_identity(ocr_text).get("reg_no") if ocr_text else None
+
+    def norm(s: Optional[str]) -> str:
+        if not s:
+            return ""
+        return re.sub(r"[^A-Za-z0-9]", "", str(s)).upper()
+
+    norm_sub = norm(submitted_reg)
+    norm_det = norm(detected)
+
+    mismatch = bool(norm_sub and norm_det and norm_sub != norm_det)
+    return {
+        "mismatch": mismatch,
+        "submitted_reg": submitted_reg,
+        "detected_reg": detected
     }

@@ -144,13 +144,23 @@ def main():
         logger.error("Aborting startup due to failed checks")
         sys.exit(1)
 
-    # Start uvicorn
-    logger.info("Starting Inscrona on http://localhost:8000/")
-    logger.info("Network access: http://0.0.0.0:8000/")
+    # Start uvicorn (localhost-only by default; override via HOST env var)
+    host = os.getenv("HOST", "127.0.0.1")
+    port = int(os.getenv("PORT", "8000"))
+    if host not in ("127.0.0.1", "localhost", "::1") and not os.getenv("INSCRONA_API_TOKEN", "").strip():
+        import secrets
+        ephemeral = secrets.token_urlsafe(24)
+        os.environ["INSCRONA_API_TOKEN"] = ephemeral
+        logger.warning(
+            "Non-localhost bind ({}) without INSCRONA_API_TOKEN — generated ephemeral bearer token (printed to console only)",
+            host,
+        )
+        print(f"INSCRONA_API_TOKEN (ephemeral): {ephemeral}", flush=True)
+    logger.info("Starting Inscrona on http://{}:{}/", host, port)
     logger.info("Press Ctrl+C to stop")
 
     import uvicorn
-    uvicorn.run("main:app", host="0.0.0.0", port=8000, log_level="info")
+    uvicorn.run("main:app", host=host, port=port, log_level="info")
 
 
 if __name__ == "__main__":

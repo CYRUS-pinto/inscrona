@@ -28,16 +28,21 @@ def parse_cloud_grading_response(raw: str, model_name: str = "cloud_flash_api") 
 
     try:
         data = json.loads(cleaned)
-    except Exception:
-        marks_m = re.search(r'"marks"\s*:\s*([0-9.]+)', cleaned)
-        conf_m = re.search(r'"confidence"\s*:\s*([0-9.]+)', cleaned)
-        feed_m = re.search(r'"feedback"\s*:\s*"([^"]+)"', cleaned)
-        ocr_m = re.search(r'"ocr_text"\s*:\s*"([^"]+)"', cleaned)
-        data = {
-            "marks": float(marks_m.group(1)) if marks_m else 5.0,
-            "confidence": float(conf_m.group(1)) if conf_m else 0.8,
-            "feedback": feed_m.group(1) if feed_m else "Graded via Cloud API",
-            "ocr_text": ocr_m.group(1) if ocr_m else ""
+        if not isinstance(data, dict):
+            raise ValueError("Cloud grading response is not a JSON object")
+    except Exception as exc:
+        return {
+            "total_marks": 0.0,
+            "max_total_marks": 10.0,
+            "percentage": 0.0,
+            "confidence": 0.0,
+            "confidence_level": "low",
+            "needs_review": True,
+            "flags": ["needs_review", "parse_error"],
+            "error": f"Failed to parse cloud grading response: {exc}",
+            "feedback": "Grading response could not be parsed; manual review required.",
+            "ocr_text": "",
+            "model_used": model_name,
         }
 
     marks = data.get("marks", 0)
@@ -49,7 +54,7 @@ def parse_cloud_grading_response(raw: str, model_name: str = "cloud_flash_api") 
     conf = max(0.0, min(1.0, conf))
 
     max_marks = float(data.get("max_marks", 10.0))
-    pct = (score / max_marks * 100.0) if max_marks > 0 else 0.0
+    pct = min(100.0, max(0.0, (score / max_marks * 100.0))) if max_marks > 0 else 0.0
 
     conf_level = "high" if conf >= 0.75 else ("medium" if conf >= 0.50 else "low")
 
@@ -59,6 +64,8 @@ def parse_cloud_grading_response(raw: str, model_name: str = "cloud_flash_api") 
         "percentage": round(pct, 1),
         "confidence": round(conf, 2),
         "confidence_level": conf_level,
+        "needs_review": conf < 0.50,
+        "flags": [],
         "feedback": data.get("feedback", "No specific feedback provided."),
         "ocr_text": data.get("ocr_text", ""),
         "model_used": model_name

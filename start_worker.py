@@ -133,6 +133,22 @@ def create_app():
             }
         }
 
+    @app.post("/unload")
+    def unload_models():
+        """Best-effort unload of Ollama models from GPU VRAM."""
+        unloaded = []
+        for model in ("glm-ocr", "llama3.2:3b"):
+            try:
+                requests.post(
+                    f"{OLLAMA_URL}/api/generate",
+                    json={"model": model, "keep_alive": 0},
+                    timeout=10,
+                )
+                unloaded.append(model)
+            except Exception:
+                pass
+        return {"status": "ok", "unloaded": unloaded}
+
     @app.post("/grade")
     async def grade_endpoint(
         file: UploadFile = File(...),
@@ -155,6 +171,8 @@ def create_app():
                     if max(qp_img.size) > 1024:
                         qp_scale = 1024 / max(qp_img.size)
                         qp_img = qp_img.resize((int(qp_img.width * qp_scale), int(qp_img.height * qp_scale)), Image.LANCZOS)
+                    if qp_img.mode != "RGB":
+                        qp_img = qp_img.convert("RGB")
                     qp_buf = io.BytesIO()
                     qp_img.save(qp_buf, format="JPEG", quality=85)
                     qp_b64 = base64.b64encode(qp_buf.getvalue()).decode()
@@ -177,6 +195,8 @@ def create_app():
             scale = 1024 / max(img.size)
             img = img.resize((int(img.width * scale), int(img.height * scale)), Image.LANCZOS)
 
+        if img.mode != "RGB":
+            img = img.convert("RGB")
         buf = io.BytesIO()
         img.save(buf, format="JPEG", quality=85)
         img_b64 = base64.b64encode(buf.getvalue()).decode()
@@ -188,6 +208,7 @@ def create_app():
             "prompt": ocr_prompt,
             "images": [img_b64],
             "stream": False,
+            "keep_alive": 0,
             "options": {
                 "num_ctx": 4096,
                 "temperature": 0.0,
@@ -237,6 +258,7 @@ Respond ONLY with valid JSON matching:
             "prompt": grade_prompt,
             "format": "json",
             "stream": False,
+            "keep_alive": 0,
             "options": {"num_ctx": 4096, "temperature": 0.1, "num_predict": 1024}
         }, timeout=120)
 
@@ -246,8 +268,21 @@ Respond ONLY with valid JSON matching:
             if cleaned.startswith("```"):
                 cleaned = "\n".join([l for l in cleaned.split("\n") if not l.startswith("```")])
             parsed = json.loads(cleaned)
-        except Exception:
-            parsed = {"total_marks": 10, "max_total_marks": 10, "overall_confidence": 0.8, "confidence_level": "medium", "feedback": raw_eval}
+            if not isinstance(parsed, dict):
+                raise ValueError("Grading response is not a JSON object")
+        except Exception as exc:
+            parsed = {
+                "total_marks": 0.0,
+                "max_total_marks": 10.0,
+                "percentage": 0.0,
+                "overall_confidence": 0.0,
+                "confidence_level": "low",
+                "needs_review": True,
+                "flags": ["needs_review", "parse_error"],
+                "error": f"Failed to parse grading JSON: {exc}",
+                "feedback": "Grading response could not be parsed; manual review required.",
+                "question_grades": [],
+            }
 
         parsed["ocr_text"] = ocr_text
         if student_reg:

@@ -5,7 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Inscrona grading playground — upload an answer sheet, watch OCR and grading run, inspect per-question marks.">
   <meta name="theme-color" content="#0a1530">
-  <title>Inscrona — Grading Playground</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Inscrona">
+  <link rel="manifest" href="/manifest.json">
+  <title>Inscrona — Teacher Grading Workstation</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%235645d4'/%3E%3Cpath d='M9 16.5l5 5 9-11' stroke='white' stroke-width='3.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,27 +21,70 @@
        Type: Inter (UI) / JetBrains Mono (data) · Radius 8–12 · 8pt rhythm
        Contrast: body text ≥ 7:1, secondary ≥ 4.6:1, badges ≥ 4.5:1 (AA)
        ═══════════════════════════════════════════════════════════════════ */
-    :root {
-      --bg: #f4f5f7;
-      --surface: #ffffff;
-      --surface-2: #f8f9fb;
-      --border: #e2e5ea;
-      --border-strong: #c9ced6;
-      --ink: #101828;
-      --ink-2: #344054;
-      --ink-3: #475467;
-      --muted: #667085;
-      --brand: #5645d4;
-      --brand-hover: #4534b3;
-      --brand-soft: #efecfd;
-      --brand-ink: #3b2fa0;
-      --success-bg: #ecfdf3; --success-ink: #067647; --success-border: #a6e9c5;
-      --warn-bg: #fffaeb;    --warn-ink: #93370d;    --warn-border: #fedf89;
-      --danger-bg: #fef3f2;  --danger-ink: #b42318;  --danger-border: #fecdca;
-      --info-bg: #eff4ff;    --info-ink: #175cd3;    --info-border: #b2ccff;
-      --radius-s: 8px; --radius-m: 10px; --radius-l: 14px;
-      --shadow-1: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.08);
-      --shadow-2: 0 4px 12px rgba(16, 24, 40, 0.10), 0 2px 4px rgba(16, 24, 40, 0.06);
+        :root {
+      /* ── Notion DESIGN.md Exact Tokens (Unified Single Source of Truth) ── */
+      --bg: #f6f5f4;                  /* {colors.surface} */
+      --surface: #ffffff;             /* {colors.canvas} */
+      --surface-2: #f6f5f4;           /* {colors.surface} secondary surface */
+      --surface-soft: #fafaf9;        /* {colors.surface-soft} */
+      --surface-notion: #f6f5f4;      /* {colors.surface} */
+      --border: #e5e3df;              /* {colors.hairline} */
+      --border-soft: #ede9e4;         /* {colors.hairline-soft} */
+      --border-strong: #c8c4be;       /* {colors.hairline-strong} */
+      --ink: #1a1a1a;                 /* {colors.ink} */
+      --ink-deep: #000000;            /* {colors.ink-deep} */
+      --ink-2: #37352f;               /* {colors.charcoal} */
+      --ink-3: #5d5b54;               /* {colors.slate} */
+      --charcoal: #37352f;            /* {colors.charcoal} */
+      --slate: #5d5b54;               /* {colors.slate} */
+      --steel: #65635d;               /* WCAG AA >= 5.5:1 on #fff, >= 5.0:1 on #f6f5f4 */
+      --stone: #65635d;               /* WCAG AA safe secondary */
+      --muted: #65635d;               /* WCAG AA >= 5.5:1 on #fff, >= 5.0:1 on #f6f5f4 */
+
+      --brand: #5645d4;               /* {colors.primary} Signature Purple */
+      --brand-hover: #4534b3;         /* {colors.primary-pressed} */
+      --brand-deep: #3a2a99;          /* {colors.primary-deep} */
+      --brand-ink: #3a2a99;           /* High-contrast purple ink on tint */
+      --brand-soft: #e6e0f5;          /* {colors.card-tint-lavender} */
+      --brand-navy: #0a1530;          /* {colors.brand-navy} Hero & Topbar */
+      --brand-navy-deep: #070f24;     /* {colors.brand-navy-deep} */
+
+      /* ── Notion --color-* Aliases (used by Datalab Workstation & Audit UI) ── */
+      --color-primary: #5645d4;
+      --color-primary-pressed: #4534b3;
+      --color-ink: #1a1a1a;
+      --color-charcoal: #37352f;
+      --color-steel: #65635d;
+      --color-navy: #0a1530;
+      --color-surface: #f6f5f4;
+      --color-surface-soft: #fafaf9;
+      --color-hairline: #e5e3df;
+      --color-hairline-strong: #c8c4be;
+
+      --tint-peach: #ffe8d4;          /* {colors.card-tint-peach} */
+      --tint-rose: #fde0ec;           /* {colors.card-tint-rose} */
+      --tint-mint: #d9f3e1;           /* {colors.card-tint-mint} */
+      --tint-lavender: #e6e0f5;       /* {colors.card-tint-lavender} */
+      --tint-sky: #dcecfa;            /* {colors.card-tint-sky} */
+      --tint-yellow: #fef7d6;         /* {colors.card-tint-yellow} */
+      --tint-yellow-bold: #f9e79f;    /* {colors.card-tint-yellow-bold} */
+      --tint-gray: #f0eeec;           /* {colors.card-tint-gray} */
+
+      --success-bg: #d9f3e1; --success-ink: #116329; --success-border: #a6e9c5;
+      --warn-bg: #fef7d6;    --warn-ink: #9a3f00;    --warn-border: #fedf89;
+      --danger-bg: #fde0ec;  --danger-ink: #b42318;  --danger-border: #fecdca;
+      --info-bg: #dcecfa;    --info-ink: #005bab;    --info-border: #b2ccff;
+
+      --radius-xs: 4px;
+      --radius-s: 6px;
+      --radius-m: 8px;                /* Notion 8px sober buttons & inputs */
+      --radius-l: 12px;               /* Notion 12px card geometry */
+      --radius-full: 9999px;          /* Notion pill badges & tabs */
+
+      --shadow-subtle: 0 1px 3px rgba(15, 15, 15, 0.08);
+      --shadow-mockup: rgba(15, 15, 15, 0.2) 0px 24px 48px -8px;
+      --shadow-1: 0 1px 3px rgba(15, 15, 15, 0.08);
+      --shadow-2: 0 4px 12px rgba(15, 15, 15, 0.12);
       --ease: cubic-bezier(0.2, 0, 0, 1);
     }
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -72,10 +119,11 @@
 
     /* ── Top bar ─────────────────────────────────────────────── */
     .topbar {
-      background: #0a1530; color: #fff;
-      display: flex; align-items: center; gap: 12px;
-      padding: 0 20px; min-height: 58px;
+      background: var(--brand-navy); color: #fff;
+      display: flex; align-items: center; gap: 10px;
+      padding: 6px 20px; min-height: 58px;
       position: sticky; top: 0; z-index: 100;
+      flex-wrap: wrap;
     }
     .brand { display: flex; align-items: center; gap: 10px; font-weight: 800;
       font-size: 17px; letter-spacing: -0.2px; }
@@ -425,7 +473,9 @@
       .pane[data-tab].active { display: block; }
       #paneInspector .insp-cols { display: block; }
       .queue-list { max-height: 46dvh; }
-      .topbar-sub { display: none; }
+      .topbar { padding: 8px 12px; gap: 8px; }
+      .topbar-sub, .topbar-shortcuts { display: none !important; }
+      #classStatsRibbon { width: 100%; margin-left: 0 !important; justify-content: space-between; font-size: 11.5px; }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: 0.01ms !important;
@@ -472,32 +522,8 @@
   
     /* ═══════════════════════════════════════════════════════════════════
        NOTION DESIGN SYSTEM & DATALAB PLAYGROUND WORKSTATION
-       notion.design.md compliance:
-       - Primary: #5645d4, Navy: #0a1530
-       - Rectangular 8px buttons, 12px cards, 1px #e5e3df hairlines
-       - Pastel card tints: lavender, sky, mint, peach, rose, bold yellow
+       (Tokens unified in the single :root block above)
        ═══════════════════════════════════════════════════════════════════ */
-    :root {
-      --color-primary: #5645d4;
-      --color-primary-pressed: #4534b3;
-      --color-brand-navy: #0a1530;
-      --color-hairline: #e5e3df;
-      --color-hairline-strong: #c8c4be;
-      --color-canvas: #ffffff;
-      --color-surface: #f6f5f4;
-      --color-surface-soft: #fafaf9;
-      --color-ink: #1a1a1a;
-      --color-charcoal: #37352f;
-      --color-steel: #787671;
-      --tint-peach: #ffe8d4;
-      --tint-rose: #fde0ec;
-      --tint-mint: #d9f3e1;
-      --tint-lavender: #e6e0f5;
-      --tint-sky: #dcecfa;
-      --tint-yellow-bold: #f9e79f;
-      --rounded-md: 8px;
-      --rounded-lg: 12px;
-    }
 
     /* Notion Sober Rectangular Buttons */
     .btn-notion-primary {
@@ -644,68 +670,298 @@
       display: none !important;
     }
 
-    /* Bounding Boxes with Notion Pastel Tints */
+    /* ═══ LOVABLE / EMERGENT CALIBER BOUNDING BOXES & CROP OVERLAYS ═══ */
     .bbox-item {
       position: absolute;
       pointer-events: auto;
       cursor: pointer;
       border-radius: 4px;
       box-sizing: border-box;
-      transition: all 0.15s ease;
-      display: flex;
-      align-items: flex-start;
-      padding: 2px 4px;
+      transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+      display: block;
+      padding: 0;
     }
     .bbox-PAGEHEADER {
-      background: rgba(230, 224, 245, 0.42);
-      border: 2px solid #7b3ff2;
+      background: rgba(123, 63, 242, 0.03);
+      border: 1.5px solid rgba(123, 63, 242, 0.65);
     }
     .bbox-PAGEHEADER .bbox-tag {
-      background: var(--tint-lavender);
-      color: #391c57;
+      background: #7b3ff2;
+      color: #ffffff;
     }
     .bbox-QUESTION {
-      background: rgba(220, 236, 250, 0.42);
-      border: 2px solid #0075de;
+      background: rgba(0, 117, 222, 0.04);
+      border: 1.5px solid rgba(0, 117, 222, 0.7);
     }
     .bbox-QUESTION .bbox-tag {
-      background: var(--tint-sky);
-      color: #005bab;
+      background: #0075de;
+      color: #ffffff;
     }
     .bbox-HANDWRITING {
-      background: rgba(217, 243, 225, 0.42);
-      border: 2px solid #1aae39;
+      background: rgba(26, 174, 57, 0.03);
+      border: 1.5px solid rgba(26, 174, 57, 0.65);
     }
     .bbox-HANDWRITING .bbox-tag {
-      background: var(--tint-mint);
-      color: #067647;
+      background: #1aae39;
+      color: #ffffff;
     }
     .bbox-DIAGRAM {
-      background: rgba(255, 232, 212, 0.42);
-      border: 2px solid #dd5b00;
+      background: rgba(221, 91, 0, 0.04);
+      border: 1.5px solid rgba(221, 91, 0, 0.7);
     }
     .bbox-DIAGRAM .bbox-tag {
-      background: var(--tint-peach);
-      color: #793400;
+      background: #dd5b00;
+      color: #ffffff;
     }
 
     .bbox-item:hover, .bbox-item.active {
       border-color: #5645d4 !important;
-      border-width: 3px !important;
-      background: rgba(86, 69, 212, 0.28) !important;
-      box-shadow: 0 0 0 3px rgba(86, 69, 212, 0.35), 0 4px 14px rgba(10, 21, 48, 0.2);
-      z-index: 25;
+      border-width: 2px !important;
+      background: rgba(86, 69, 212, 0.12) !important;
+      box-shadow: 0 0 0 2.5px rgba(86, 69, 212, 0.35), 0 6px 20px rgba(10, 21, 48, 0.18) !important;
+      z-index: 50 !important;
     }
+    .bbox-item:hover .bbox-tag, .bbox-item.active .bbox-tag {
+      background: #5645d4 !important;
+      color: #ffffff !important;
+      transform: translateY(-2px);
+      box-shadow: 0 2px 6px rgba(86, 69, 212, 0.4);
+    }
+
     .bbox-tag {
-      font-family: 'Inter', sans-serif;
-      font-size: 11px;
+      position: absolute;
+      top: -11px;
+      left: 4px;
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 10px;
       font-weight: 700;
       letter-spacing: 0.3px;
-      padding: 2px 6px;
-      border-radius: 4px;
+      padding: 1.5px 5px;
+      border-radius: 3px;
       white-space: nowrap;
       pointer-events: none;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+      line-height: 1.2;
+      z-index: 10;
+      transition: transform 0.12s ease;
+    }
+    .canvas-box-layer.hide-tags .bbox-tag {
+      display: none !important;
+    }
+
+    /* Crop Gallery & Crop Cards */
+    .crop-card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-m);
+      padding: 12px 14px;
+      transition: all 0.15s ease;
+      cursor: pointer;
+    }
+    .crop-card:hover, .crop-card.active {
+      border-color: var(--brand);
+      box-shadow: 0 4px 14px rgba(86, 69, 212, 0.12);
+    }
+    .crop-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .crop-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: var(--brand-navy);
+      color: #ffffff;
+    }
+    .crop-preview-box {
+      background: #fbfbfa;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 90px;
+      position: relative;
+    }
+    .crop-preview-box img {
+      max-width: 100%;
+      height: auto;
+      display: block;
+      object-fit: contain;
+    }
+    .btn-crop-action {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: 'Inter', sans-serif;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 4px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .btn-crop-action:hover {
+      background: var(--brand-soft);
+      border-color: var(--brand);
+      color: var(--brand);
+    }
+
+    /* Booklet Page Strip (Multi-Page Navigation) */
+    .booklet-page-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--color-surface);
+      border-top: 1px solid var(--color-hairline);
+      padding: 8px 16px;
+      gap: 12px;
+      user-select: none;
+    }
+    .booklet-strip-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--color-charcoal);
+    }
+    .booklet-pages-list {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      max-width: 480px;
+    }
+    .booklet-page-pill {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--color-hairline);
+      background: #ffffff;
+      color: var(--color-charcoal);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .booklet-page-pill:hover {
+      border-color: var(--color-primary);
+      color: var(--color-primary);
+    }
+    .booklet-page-pill.active {
+      background: var(--color-primary);
+      border-color: var(--color-primary);
+      color: #ffffff;
+      font-weight: 700;
+      box-shadow: 0 1px 3px rgba(86,69,212,0.25);
+    }
+    .booklet-nav-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .booklet-btn {
+      font-family: 'Inter', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--color-hairline);
+      background: #ffffff;
+      color: var(--color-charcoal);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .booklet-btn:hover:not(:disabled) {
+      background: #f0effe;
+      border-color: #c7d2fe;
+      color: var(--color-primary);
+    }
+    .booklet-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Audit Log Tab & Timeline Styles */
+    .audit-timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .audit-card {
+      background: #ffffff;
+      border: 1px solid var(--color-hairline);
+      border-radius: 8px;
+      padding: 14px 16px;
+      transition: all 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+    }
+    .audit-card:hover {
+      border-color: #cbd5e1;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.04);
+    }
+    .audit-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .audit-evaluator {
+      font-weight: 700;
+      font-size: 13px;
+      color: #0a1530;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .audit-time {
+      font-size: 11.5px;
+      color: #6b7280;
+    }
+    .audit-score-delta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      background: #f3f0ff;
+      border: 1px solid #dcd5f7;
+      padding: 3px 10px;
+      border-radius: 6px;
+      color: #5645d4;
+      margin-bottom: 6px;
+    }
+    .audit-reason {
+      font-size: 13px;
+      color: #374151;
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+    .audit-hash-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: #6b7280;
+      background: #fafafa;
+      border: 1px solid var(--color-hairline);
+      padding: 3px 8px;
+      border-radius: 4px;
+      margin-top: 8px;
+      word-break: break-all;
     }
 
     /* Right Tabs Panel */
@@ -843,21 +1099,111 @@
       color: var(--color-primary);
     }
 
-  </style>
+  
+/* ═══ MAKE INTERFACES FEEL BETTER POLISH & KEYBOARD HIGHLIGHTS ═══ */
+@keyframes pulseGlow {
+  0% { box-shadow: 0 0 0 2px #5645d4, 0 0 10px rgba(86,69,212,0.4); }
+  50% { box-shadow: 0 0 0 5px #7c3aed, 0 0 24px rgba(124,58,237,0.85); }
+  100% { box-shadow: 0 0 0 2px #5645d4, 0 0 10px rgba(86,69,212,0.4); }
+}
+.highlight-active-box {
+  z-index: 9999 !important;
+  border: 2px solid var(--color-primary) !important;
+  background: rgba(86,69,212,0.10) !important;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.ui-ico {
+  width: 15px; height: 15px; stroke: currentColor; fill: none;
+  stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
+  flex-shrink: 0; vertical-align: -2px;
+}
+@media (max-width: 768px) {
+  .mini-btn-notion, .booklet-btn, .datalab-tab-item, .btn-notion-primary, .btn-notion-sec {
+    min-height: 44px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+  .datalab-tab-nav {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+@keyframes modalIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.q-card {
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  font-variant-numeric: tabular-nums;
+}
+.q-card:hover {
+  border-color: var(--brand) !important;
+  box-shadow: 0 4px 12px rgba(86,69,212,0.12);
+  transform: translateY(-1px);
+}
+.toast-stack {
+  position: fixed; right: 20px; bottom: 20px; z-index: 1000000;
+  display: flex; flex-direction: column; gap: 8px; max-width: 360px; pointer-events: none;
+}
+.toast-item {
+  pointer-events: auto; display: flex; align-items: center; gap: 10px;
+  padding: 11px 14px; border-radius: var(--radius-m); font-size: 13.5px; font-weight: 500;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-2); animation: modalIn 0.18s var(--ease);
+}
+.toast-item.toast-success { background: var(--success-bg); color: var(--success-ink); border-color: var(--success-border); }
+.toast-item.toast-error { background: var(--danger-bg); color: var(--danger-ink); border-color: var(--danger-border); }
+.toast-item.toast-warn { background: var(--warn-bg); color: var(--warn-ink); border-color: var(--warn-border); }
+.toast-item.toast-info { background: var(--info-bg); color: var(--info-ink); border-color: var(--info-border); }
+.status-pill.warn .status-dot { background: #f5d75e; box-shadow: 0 0 0 3px rgba(245,215,94,0.25); }
+.score-main, .queue-item, .stat-num {
+  font-variant-numeric: tabular-nums;
+}
+
+</style>
 </head>
 <body>
   <a class="skip-link" href="#workspacePane">Skip to grading workspace</a>
 
-  <header class="topbar">
+    <header class="topbar">
     <div class="brand">
       <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span>
       Inscrona
     </div>
-    <span class="topbar-sub">Grading playground</span>
-    <span class="topbar-spacer"></span>
+    <span class="topbar-sub">Autonomous Evaluation Hub</span>
+
+    <!-- Institutional Classroom Analytics Ribbon -->
+    <div id="classStatsRibbon" style="display:flex;align-items:center;gap:12px;background:rgba(255,255,255,0.06);padding:4px 12px;border-radius:20px;border:1px solid rgba(255,255,255,0.12);font-size:12px;color:#e2e8f0;margin-left:14px;">
+      <span title="Total graded papers"><b id="statTotalPapers" style="color:#ffffff;font-variant-numeric:tabular-nums;">--</b> graded</span>
+      <span style="opacity:0.3;">|</span>
+      <span title="Class average">Avg <b id="statClassAvg" style="color:#6ee7b7;font-variant-numeric:tabular-nums;">--%</b></span>
+      <span style="opacity:0.3;">|</span>
+      <span title="Cohort pass rate">Pass <b id="statPassRate" style="color:#93c5fd;font-variant-numeric:tabular-nums;">--%</b></span>
+      <span style="opacity:0.3;">|</span>
+      <span id="statReviewBadge" style="cursor:pointer;color:#fcd34d;" title="Papers requiring teacher review"><b id="statReviewCount" style="font-variant-numeric:tabular-nums;">0</b> review</span>
+    </div>
+
+    <!-- Speed-Grader Keyboard Shortcuts Hints -->
+    <div class="topbar-shortcuts" style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:#cbd5e1;background:rgba(0,0,0,0.25);padding:4px 10px;border-radius:6px;margin-left:auto;">
+      <span style="opacity:0.75;">Speed-Grader:</span>
+      <kbd style="padding:1px 5px;background:#334155;border-radius:3px;font-family:monospace;font-size:10.5px;border:1px solid #475569;">←</kbd>
+      <kbd style="padding:1px 5px;background:#334155;border-radius:3px;font-family:monospace;font-size:10.5px;border:1px solid #475569;">→</kbd>
+      <span style="opacity:0.6;">Nav</span>
+      <kbd style="padding:1px 5px;background:#334155;border-radius:3px;font-family:monospace;font-size:10.5px;border:1px solid #475569;">A</kbd>
+      <span style="opacity:0.6;">Approve</span>
+      <kbd style="padding:1px 5px;background:#334155;border-radius:3px;font-family:monospace;font-size:10.5px;border:1px solid #475569;">E</kbd>
+      <span style="opacity:0.6;">Edit</span>
+      <kbd style="padding:1px 5px;background:#334155;border-radius:3px;font-family:monospace;font-size:10.5px;border:1px solid #475569;">P</kbd>
+      <span style="opacity:0.6;">Slip</span>
+    </div>
+
     <span class="status-pill" id="statusPill" role="status" aria-live="polite">
       <span class="status-dot" aria-hidden="true"></span><span id="statusText">Connecting…</span>
     </span>
+    <button type="button" class="status-pill" id="ocrHealthBadge" title="Local OCR engine status (click to refresh)" style="cursor:pointer;font-size:12px;">
+      <span class="status-dot" aria-hidden="true"></span><span id="ocrHealthText">OCR: Checking…</span>
+    </button>
     <span class="status-pill" id="modeBadge" title="Inference backend mode" style="font-size:12px;">MODE · local-only</span>
     <a class="topbar-link" href="results/export.csv" download>
       <svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
@@ -897,7 +1243,7 @@
         <div class="search-box">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
           <label for="queueSearch" class="mono" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);">Search papers</label>
-          <input type="search" id="queueSearch" placeholder="Search by job ID…" autocomplete="off">
+          <input type="search" id="queueSearch" placeholder="Search by USN, name, or job ID…" autocomplete="off">
         </div>
       </div>
       <ul class="queue-list" id="queueList" aria-label="Graded papers list"></ul>
@@ -934,15 +1280,22 @@
 
           <div class="dz-wrap">
             <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Upload answer sheet image. Activate to browse files, or drag and drop an image here.">
-              <input type="file" id="fileInput" accept="image/*,.heic,.heif" aria-hidden="true" tabindex="-1">
+              <input type="file" id="fileInput" accept="image/*,.heic,.heif" aria-label="Upload answer sheet image" aria-hidden="true" tabindex="-1">
               <svg class="big" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5l5 5"/><path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
               <strong>Drop an answer sheet here, or browse</strong>
-              <span class="hint">JPG, PNG, WebP or HEIC · up to 20 MB · resized to 2000px automatically</span>
+              <span class="hint">JPG, PNG, WebP or HEIC · up to 20 MB · resized to 1024px automatically</span>
+            </div>
+            <div style="margin-top:8px;display:flex;gap:8px;align-items:center;">
+              <input type="file" id="cameraCaptureInput" accept="image/*" capture="environment" style="display:none" aria-label="Capture answer sheet with phone camera">
+              <button type="button" class="mini-btn-notion" id="btnCameraCapture" style="width:100%;justify-content:center;" title="Open rear camera on mobile to capture an answer sheet">
+                <svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                Capture from phone camera
+              </button>
             </div>
           </div>
           <div class="dz-wrap" id="batchDzWrap" style="display:none;">
             <div class="dropzone" id="batchDropzone" role="button" tabindex="0" aria-label="Upload multiple student answer sheets. Activate to browse files, or drag and drop images here.">
-              <input type="file" id="batchFileInput" multiple accept="image/*,.heic,.heif" aria-hidden="true" tabindex="-1">
+              <input type="file" id="batchFileInput" multiple accept="image/*,.heic,.heif" aria-label="Upload multiple student answer sheets" aria-hidden="true" tabindex="-1">
               <svg class="big" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
               <strong>Drop student answer sheets here (Bulk Class)</strong>
               <span class="hint">Select 10–80 papers · JPG, PNG, WebP or HEIC · Zero model thrashing</span>
@@ -970,7 +1323,7 @@
             </div>
             <p class="helper" style="margin-bottom:8px;">Upload Question Paper file (image/PDF) or paste scheme text. Inscrona maps student answers to exact questions & section parts.</p>
             <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;">
-              <input type="file" id="qpFileInput" accept="image/*,.heic,.heif,.pdf" style="display:none">
+              <input type="file" id="qpFileInput" accept="image/*,.heic,.heif,.pdf" aria-label="Upload Master Question Paper file" style="display:none">
               <button type="button" class="btn-ghost" id="qpUploadBtn" style="min-height:36px;padding:5px 12px;font-size:12.5px;display:inline-flex;align-items:center;gap:6px;">
                 <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
                 Upload Question Paper
@@ -988,6 +1341,14 @@
               <button type="button" class="chip" data-preset="short">Short answers</button>
               <button type="button" class="chip" data-preset="essay">Essay</button>
               <button type="button" class="chip" data-preset="math">Maths / proof</button>
+              <button type="button" class="chip" id="btnSanityCheckRubric" title="Check rubric or answer key for missing details before grading">Check key</button>
+            </div>
+            <div class="chip-row" role="group" aria-label="Exam templates">
+              <select id="templateSelect" class="chip" aria-label="Load exam template">
+                <option value="">Load exam template...</option>
+              </select>
+              <button type="button" class="chip" id="btnSaveTemplate">Save template</button>
+              <button type="button" class="chip" id="btnDeleteTemplate" disabled>Delete</button>
             </div>
             <p class="helper">Guides the grader. Leave blank for the default accuracy / completeness / clarity rubric.</p>
           </div>
@@ -995,7 +1356,7 @@
           <div class="check-row">
             <label class="check"><input type="checkbox" id="optOcr" checked> Include OCR transcript</label>
             <label class="check"><input type="checkbox" id="optBreakdown" checked> Per-question breakdown</label>
-            <label class="check"><input type="checkbox" id="optBurst" checked> 🚀 Colab GPU Burst (~3s)</label>
+            <label class="check"><input type="checkbox" id="optBurst"> 🚀 Colab GPU Burst (~3s)</label>
           </div>
           <p class="helper" id="burstHint" hidden>Burst sends this paper to the Colab T4 tunnel when reachable, otherwise grades locally — typically under a minute on burst.</p>
           <p class="helper" id="paceNote" aria-live="polite"></p>
@@ -1081,9 +1442,18 @@
     <!-- ═══ RIGHT · INSPECTOR ═══ -->
     <section class="pane" id="paneInspector" data-tab aria-label="Grading result" role="tabpanel" aria-labelledby="tabBtnResult" tabindex="0">
       <div class="pane-head">
-        <div style="display:flex;align-items:center;gap:9px;">
-          <h2>Result & Workstation</h2>
-          <span class="badge" style="background:var(--tint-lavender);color:#391c57;font-size:11px;padding:2px 8px;border-radius:9999px;font-weight:700;">Datalab Split-Canvas</span>
+        <div style="display:flex;flex-direction:column;gap:2px;">
+          <div style="font-size:11.5px;color:#787671;display:flex;align-items:center;gap:6px;font-weight:500;white-space:nowrap;overflow:hidden;">
+            <span>Evaluation</span>
+            <span style="color:#c8c4be;">/</span>
+            <span>Midterm</span>
+            <span style="color:#c8c4be;">/</span>
+            <span id="breadcrumbStudentUSN" style="color:#5645d4;font-family:'JetBrains Mono',monospace;font-weight:700;text-overflow:ellipsis;overflow:hidden;max-width:220px;">Paper Inspector</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <h2 style="font-size:15px;font-weight:700;color:#1a1a1a;margin:0;">Result & Workstation</h2>
+            <span class="badge" style="background:var(--tint-lavender);color:#391c57;font-size:10.5px;padding:2px 8px;border-radius:9999px;font-weight:700;">Datalab Split-Canvas</span>
+          </div>
         </div>
         <span class="spacer"></span>
         <span class="mono" id="inspectorJob" style="font-size:12px;color:var(--muted);margin-right:8px;"></span>
@@ -1110,10 +1480,15 @@
                   <button type="button" class="canvas-btn" id="btnZoomReset" title="Reset 100%">100%</button>
                 </div>
                 <div class="canvas-tool-group">
-                  <label class="toggle-boxes-label">
+                  <label class="toggle-boxes-label" style="display:inline-flex;align-items:center;gap:5px;font-size:12px;cursor:pointer;">
                     <input type="checkbox" id="chkToggleBoxes" checked>
-                    <span>Bounding Boxes</span>
+                    <span>Boxes</span>
                   </label>
+                  <label class="toggle-boxes-label" style="display:inline-flex;align-items:center;gap:5px;font-size:12px;cursor:pointer;margin-left:8px;">
+                    <input type="checkbox" id="chkToggleTags" checked>
+                    <span>Labels (Mono)</span>
+                  </label>
+                  <button type="button" class="canvas-btn" id="btnFocusCrop" title="Toggle Crop Mode (Focus Question Ink)" style="margin-left:6px;font-size:11.5px;padding:3px 9px;">✂️ Crop Mode</button>
                 </div>
                 <span class="canvas-status mono" id="canvasScaleText" style="font-size:12px;color:var(--color-steel);">100%</span>
               </div>
@@ -1124,16 +1499,37 @@
                   <div class="canvas-box-layer" id="canvasBoxLayer"></div>
                 </div>
               </div>
+
+              <!-- Multi-Page Booklet Navigation Strip -->
+              <div class="booklet-page-strip" id="bookletPageStrip">
+                <div class="booklet-strip-label">
+                  <span>📖 Booklet:</span>
+                  <span class="booklet-page-count mono" id="bookletPageCount">Page 1 of 1</span>
+                </div>
+                <div class="booklet-pages-list" id="bookletPagesList">
+                  <button type="button" class="booklet-page-pill active" data-page="1">Page 1</button>
+                </div>
+                <div class="booklet-nav-controls">
+                  <input type="file" id="bookletUploadInput" multiple accept="image/*,.heic,.heif,.pdf" style="display:none" aria-label="Upload multi-page booklet images or PDF">
+                  <button type="button" class="booklet-btn" id="btnUploadBooklet" title="Upload multi-page booklet images or PDF to this paper">+ Upload booklet pages</button>
+                  <button type="button" class="booklet-btn" id="btnGradeBooklet" title="Run multi-page OCR and holistic grading across all pages of this booklet">Grade booklet</button>
+                  <span id="bookletUploadStatus" class="mono" style="font-size:11px;color:var(--color-steel);display:none;" role="status" aria-live="polite"></span>
+                  <button type="button" class="booklet-btn" id="btnPrevPage" title="Previous Page (Hotkey: [)">‹ Prev</button>
+                  <button type="button" class="booklet-btn" id="btnNextPage" title="Next Page (Hotkey: ])">Next ›</button>
+                </div>
+              </div>
             </div>
 
             <!-- RIGHT: Datalab-Style Multi-Tab Inspector -->
             <div class="datalab-tabs-panel" id="datalabTabsPanel">
               <!-- Segmented Tab Navigation -->
               <div class="datalab-tab-nav" role="tablist">
-                <button type="button" class="datalab-tab-item active" id="tabNavMarks" data-tab="marks">📝 Marks & Rubric</button>
-                <button type="button" class="datalab-tab-item" id="tabNavBlocks" data-tab="blocks">🧱 Blocks (<span id="blockCountBadge">0</span>)</button>
-                <button type="button" class="datalab-tab-item" id="tabNavMarkdown" data-tab="markdown">📄 Markdown</button>
-                <button type="button" class="datalab-tab-item" id="tabNavJson" data-tab="json">⚙️ JSON</button>
+                <button type="button" class="datalab-tab-item active" id="tabNavMarks" data-tab="marks"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg> Marks</button>
+                <button type="button" class="datalab-tab-item" id="tabNavCrops" data-tab="crops"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M3 9h18"/></svg> Crops (<span id="cropsCountBadge">0</span>)</button>
+                <button type="button" class="datalab-tab-item" id="tabNavBlocks" data-tab="blocks"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg> Blocks (<span id="blockCountBadge">0</span>)</button>
+                <button type="button" class="datalab-tab-item" id="tabNavMarkdown" data-tab="markdown"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/></svg> Markdown</button>
+                <button type="button" class="datalab-tab-item" id="tabNavJson" data-tab="json"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1M16 3h1a2 2 0 0 1 2 2v5a2 2 0 0 0 2 2 2 2 0 0 0-2 2v5a2 2 0 0 1-2 2h-1"/></svg> JSON</button>
+                <button type="button" class="datalab-tab-item" id="tabNavAudit" data-tab="audit"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Audit (<span id="auditCountBadge">0</span>)</button>
               </div>
 
               <!-- Tab View 1: Marks & Rubric -->
@@ -1152,6 +1548,28 @@
                     <div class="score-total" id="scoreTotal">0 / 0</div>
                     <div class="score-sub">total marks</div>
                     <div class="badge-row" id="badgeRow"></div>
+                    <div class="teacher-actions-bar" style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+                      <button type="button" class="mini-btn-notion" id="btnApprovePaper" title="1-click verify & approve this paper (Hotkey: A)" style="background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;font-weight:700;">
+                        <svg class="ic ic-sm" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+                        <span id="txtApproveBtn">Verify & Approve</span>
+                      </button>
+                      <button type="button" class="mini-btn-notion" id="btnTeacherOverride" title="Manually adjust student marks, USN, or feedback (Hotkey: E)">
+                        <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                        Edit / Override
+                      </button>
+                      <button type="button" class="mini-btn-notion" id="btnAuditTrail" title="View grade modifications & cryptographic audit history">
+                        <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        Audit Trail
+                      </button>
+                      <button type="button" class="mini-btn-notion" id="btnStudentSlip" title="Open official printable grade slip (Hotkey: P)">
+                        <svg class="ic ic-sm" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                        Print grade slip
+                      </button>
+                      <button type="button" class="mini-btn-notion" id="btnShareGrade" title="Share grade summary via WhatsApp or copy to clipboard">
+                        <svg class="ic ic-sm" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                        Share
+                      </button>
+                    </div>
                   </div>
                 </div>
                 <div class="flag-row" id="flagRow"></div>
@@ -1159,6 +1577,20 @@
                 <div class="q-list" id="qList"></div>
                 <div class="section-label" style="padding-left:0;padding-right:0;">Overall feedback</div>
                 <div class="feedback-box" id="feedbackBox" style="margin:0;"></div>
+              </div>
+
+              <!-- Tab View 1.5: Question Crops Gallery (Emergent / Lovable Quality) -->
+              <div class="datalab-tab-view" id="tabViewCrops">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;background:#fcfbf9;padding:10px 14px;border:1px solid #e5e3df;border-radius:8px;">
+                  <div>
+                    <h3 style="font-size:13.5px;font-weight:700;color:var(--brand-navy);margin:0;display:flex;align-items:center;gap:6px;">
+                      <span>✂️</span> High-Resolution Question Crops
+                    </h3>
+                    <p style="font-size:12px;color:var(--steel);margin:2px 0 0 0;">Inspect cropped handwriting snippets grounded directly in student canvas coordinates.</p>
+                  </div>
+                  <span class="mono" style="font-size:11px;font-weight:700;background:var(--tint-lavender);color:var(--brand-deep);padding:3px 8px;border-radius:4px;">CANVAS CLIPPED</span>
+                </div>
+                <div class="crops-grid" id="cropsGrid" style="display:flex;flex-direction:column;gap:12px;"></div>
               </div>
 
               <!-- Tab View 2: Blocks (Datalab Stream) -->
@@ -1198,6 +1630,39 @@
                 </div>
               </div>
 
+              <!-- Tab View 6: Audit Log & Cryptographic Verification -->
+              <div class="datalab-tab-view" id="tabViewAudit">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;border-bottom:1px solid var(--color-hairline);padding-bottom:12px;">
+                  <div>
+                    <h3 style="font-size:15px;font-weight:600;color:var(--color-navy);margin:0;">Evaluation audit trail</h3>
+                    <div style="font-size:12px;color:var(--color-steel);margin-top:4px;">Hash-chained ledger of grade adjustments and approvals</div>
+                  </div>
+                  <div style="display:flex;gap:8px;align-items:center;">
+                    <button type="button" class="mini-btn-notion" id="btnExportAuditCsv" title="Export audit trail as CSV"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Export CSV</button>
+                    <button type="button" class="mini-btn-notion" id="btnVerifyCurrentHash" title="Verify HMAC-SHA256 fingerprint and audit chain" style="background:#f3f0ff;color:#5645d4;border-color:#dcd5f7;">
+                      <svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Verify hash
+                    </button>
+                  </div>
+                </div>
+
+                <div id="auditHashCard" style="background:#fafafa;border:1px solid var(--color-hairline);border-radius:8px;padding:12px 16px;margin-bottom:16px;">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+                    <span style="font-size:12px;font-weight:500;color:var(--color-navy);">Cryptographic fingerprint</span>
+                    <span id="auditHashStatus" style="font-size:11px;font-weight:600;color:#1aae39;background:#eefbf0;padding:2px 8px;border-radius:9999px;">● Verified</span>
+                  </div>
+                  <div id="auditHashValue" class="mono" style="font-size:11px;color:var(--color-charcoal);word-break:break-all;background:#ffffff;padding:8px 12px;border-radius:6px;border:1px solid var(--color-hairline);">
+                    —
+                  </div>
+                  <div style="font-size:11px;color:var(--color-steel);margin-top:6px;">
+                    Mathematical fingerprint of student USN, total score, and itemized marks. Any post-evaluation tampering invalidates this signature.
+                  </div>
+                </div>
+
+                <div class="audit-timeline" id="auditTimelineList">
+                  <div style="text-align:center;padding:24px;color:var(--color-steel);font-size:13px;">No revision overrides recorded yet for this paper.</div>
+                </div>
+              </div>
+
               <!-- Run Details Footer -->
               <dl class="meta-grid">
                 <div class="meta-cell"><dt>Model</dt><dd class="mono" id="metaModel">—</dd></div>
@@ -1215,12 +1680,109 @@
   <footer>Runs 100% on this machine · GLM-OCR + Llama 3.2 via Ollama · OCR typically 2–4 min per page</footer>
   <div id="srStatus" role="status" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);"></div>
 
+  <!-- ═══ TEACHER OVERRIDE MODAL ═══ -->
+  <div id="overrideModal" role="dialog" aria-modal="true" aria-labelledby="overrideModalTitle" style="display:none;position:fixed;inset:0;background:rgba(10,21,48,0.65);backdrop-filter:blur(4px);z-index:99999;align-items:center;justify-content:center;">
+    <div style="background:#ffffff;border-radius:12px;width:92%;max-width:540px;max-height:88vh;overflow-y:auto;box-shadow:0 24px 48px -8px rgba(15,15,15,0.3);border:1px solid #e5e3df;padding:26px;animation:modalIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;border-bottom:1px solid #ede9e4;padding-bottom:12px;">
+        <h3 id="overrideModalTitle" style="margin:0;font-size:16px;font-weight:600;color:#0a1530;display:flex;align-items:center;gap:8px;">
+          <svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg> Faculty evaluation override
+        </h3>
+        <button type="button" id="closeOverrideModal" style="background:none;border:none;font-size:22px;cursor:pointer;color:#9ca3af;padding:4px 8px;line-height:1;">&times;</button>
+      </div>
+      <p style="font-size:12.5px;color:#4b5563;margin-top:0;margin-bottom:16px;line-height:1.5;">
+        Override final marks, question-by-question scores, or student identity. Persists instantly to disk, database, and CSV exports.
+      </p>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
+        <div>
+          <label for="inpOverrideRegNo" style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;color:#374151;">Registration No / USN</label>
+          <input type="text" id="inpOverrideRegNo" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #d1d5db;border-radius:6px;font-family:'JetBrains Mono',monospace;font-size:13px;" placeholder="e.g. 1MS22CS045">
+        </div>
+        <div>
+          <label for="inpOverrideStudentName" style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;color:#374151;">Student Name</label>
+          <input type="text" id="inpOverrideStudentName" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;" placeholder="e.g. Rahul Sharma">
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">
+        <div>
+          <label for="inpOverrideTotal" style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;color:#374151;">Total Marks</label>
+          <input type="number" step="0.5" id="inpOverrideTotal" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #d1d5db;border-radius:6px;font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:700;">
+        </div>
+        <div>
+          <label for="inpOverrideMax" style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;color:#374151;">Maximum Marks</label>
+          <input type="number" step="1" id="inpOverrideMax" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #d1d5db;border-radius:6px;font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:700;">
+        </div>
+      </div>
+
+      <div style="margin-bottom:14px;">
+        <label style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;color:#374151;">Per-Question Breakdown</label>
+        <div id="inpOverrideQBreakdown" style="max-height:160px;overflow-y:auto;border:1px solid #e5e3df;border-radius:6px;padding:8px;background:#fafafa;"></div>
+      </div>
+
+      <div style="margin-bottom:18px;">
+        <label for="inpOverrideFeedback" style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;color:#374151;">Overall Feedback & Justification</label>
+        <textarea id="inpOverrideFeedback" rows="3" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;line-height:1.5;resize:vertical;font-family:inherit;"></textarea>
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;gap:10px;">
+        <button type="button" id="btnCancelOverride" style="padding:8px 16px;border-radius:6px;border:1px solid #d1d5db;background:#f3f4f6;font-size:13px;font-weight:600;cursor:pointer;">Cancel</button>
+        <button type="button" id="btnSaveOverride" style="padding:8px 18px;border-radius:6px;border:none;background:#5645d4;color:#ffffff;font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 2px 4px rgba(86,69,212,0.25);">Save Override</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ HIGH-RESOLUTION CROP LIGHTBOX MODAL (EMERGENT / LOVABLE CALIBER) ═══ -->
+  <div id="cropLightboxModal" role="dialog" aria-modal="true" aria-labelledby="lightboxQid" style="display:none;position:fixed;inset:0;background:rgba(10,21,48,0.78);backdrop-filter:blur(6px);z-index:999999;align-items:center;justify-content:center;">
+    <div style="background:#ffffff;border-radius:12px;width:92%;max-width:780px;max-height:90vh;overflow-y:auto;box-shadow:0 24px 60px rgba(0,0,0,0.4);border:1px solid #e5e3df;display:flex;flex-direction:column;animation:modalIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 20px;border-bottom:1px solid #e5e3df;background:#fcfbf9;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span class="crop-tag" id="lightboxQid" style="font-size:13px;padding:3px 10px;">Q1</span>
+          <span id="lightboxScore" class="mono" style="font-size:13px;font-weight:700;color:var(--brand);">Awarded: 4 / 10m</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <button type="button" id="btnToggleContrast" class="mini-btn-notion" title="Toggle high contrast filter for faint pencil handwriting">⚡ High Contrast</button>
+          <button type="button" id="btnCloseCropLightbox" style="background:none;border:none;font-size:24px;cursor:pointer;color:#9ca3af;line-height:1;padding:2px 8px;">&times;</button>
+        </div>
+      </div>
+      <div style="padding:20px;background:#0b1220;display:flex;align-items:center;justify-content:center;overflow:auto;min-height:240px;max-height:55vh;">
+        <img id="lightboxImg" src="" alt="Cropped student ink" style="max-width:100%;max-height:50vh;object-fit:contain;border-radius:4px;box-shadow:0 4px 16px rgba(0,0,0,0.5);transition:filter 0.2s ease;" />
+      </div>
+      <div style="padding:16px 20px;background:#ffffff;border-top:1px solid #e5e3df;">
+        <div style="margin-bottom:8px;">
+          <div style="font-size:11px;font-weight:700;color:var(--steel);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">OCR Extracted Text</div>
+          <div id="lightboxOcrText" class="mono" style="font-size:12.5px;color:var(--ink);background:#f6f5f4;padding:8px 12px;border-radius:6px;max-height:85px;overflow-y:auto;white-space:pre-wrap;line-height:1.5;"></div>
+        </div>
+        <div id="lightboxFeedbackWrap" style="font-size:12.5px;color:#4b5563;line-height:1.5;">
+          <strong>Feedback:</strong> <span id="lightboxFeedback"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="true"></div>
+
   <script>
   'use strict';
   /* ── tiny helpers ─────────────────────────────────────────── */
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const say = (msg) => { $('srStatus').textContent = msg; };
+  function showToast(msg, variant = 'info') {
+    const stack = $('toastStack');
+    if (!stack) return;
+    const item = document.createElement('div');
+    item.className = 'toast-item toast-' + variant;
+    item.setAttribute('role', variant === 'error' ? 'alert' : 'status');
+    item.textContent = String(msg ?? '');
+    stack.appendChild(item);
+    say(String(msg ?? ''));
+    setTimeout(() => {
+      item.style.opacity = '0';
+      item.style.transition = 'opacity 0.2s ease';
+      setTimeout(() => item.remove(), 220);
+    }, 3600);
+  }
   const fmtDate = (ts) => ts ? new Date(ts * 1000).toLocaleString() : '—';
   const relDate = (ts) => {
     if (!ts) return '';
@@ -1272,6 +1834,34 @@
     }
   }
 
+  async function pollOcrHealth() {
+    const badge = $('ocrHealthBadge'), txt = $('ocrHealthText');
+    if (!badge || !txt) return;
+    badge.classList.remove('live', 'down', 'warn');
+    txt.textContent = 'OCR: Checking…';
+    try {
+      const r = await fetch('/api/ocr/health', { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const data = await r.json();
+      const online = data.status === 'ok' || (data.local && data.local.online);
+      const ocrModel = (data.local && (data.local.ocr_model || (Array.isArray(data.local.models) ? data.local.models[0] : ''))) || 'local';
+      if (online) {
+        badge.classList.add('live');
+        txt.textContent = 'OCR: Online';
+        badge.title = 'Local OCR engine ready (' + ocrModel + ') — click to refresh';
+      } else {
+        badge.classList.add('warn');
+        txt.textContent = 'OCR: Degraded';
+        badge.title = 'Local OCR engine degraded/offline — click to refresh';
+      }
+    } catch {
+      badge.classList.add('down');
+      txt.textContent = 'OCR: Offline';
+      badge.title = 'Could not reach /api/ocr/health — click to retry';
+    }
+  }
+  $('ocrHealthBadge')?.addEventListener('click', () => { pollOcrHealth(); showToast('Refreshing local OCR health…', 'info'); });
+
   /* ── queue ────────────────────────────────────────────────── */
   let queueCache = [];
   function marksOf(r) { return r.total_marks ?? r.marks ?? 0; }
@@ -1298,8 +1888,12 @@
   }
   function renderQueue(filter) {
     const list = $('queueList');
-    let items = queueCache.filter((r) =>
-      !filter || (r.job_id || '').toLowerCase().includes(filter));
+    let items = queueCache.filter((r) => {
+      if (!filter) return true;
+      return (r.job_id || '').toLowerCase().includes(filter) ||
+        (r.reg_no || '').toLowerCase().includes(filter) ||
+        (r.student_name || '').toLowerCase().includes(filter);
+    });
     if (currentFilter === 'review') {
       items = items.filter((r) => confOf(r) < 0.70);
     } else if (currentFilter === 'high') {
@@ -1372,6 +1966,25 @@
     $('inspectorEmpty').hidden = true;
     $('inspectorResult').hidden = false;
     $('inspectorJob').textContent = '#' + String(d.job_id || '').slice(0, 8);
+    const bc = $('breadcrumbStudentUSN');
+    if (bc) bc.textContent = d.reg_no ? (d.reg_no + (d.student_name ? ' · ' + d.student_name : '')) : ('#' + String(d.job_id || '').slice(0, 8));
+    // Update approve button state
+    const approveBtn = $('btnApprovePaper');
+    const approveTxt = $('txtApproveBtn');
+    if (approveBtn && approveTxt) {
+      if (d.faculty_verified) {
+        approveTxt.textContent = '✓ Verified';
+        approveBtn.style.background = '#10b981';
+        approveBtn.style.color = '#ffffff';
+        approveBtn.style.borderColor = '#059669';
+      } else {
+        approveTxt.textContent = 'Verify & Approve';
+        approveBtn.style.background = '#ecfdf5';
+        approveBtn.style.color = '#047857';
+        approveBtn.style.borderColor = '#a7f3d0';
+      }
+    }
+
 
     const C = 2 * Math.PI * 46;
     const arc = $('donutArc');
@@ -1453,6 +2066,7 @@
           '<span class="q-id">' + esc(q.question_id || 'Q?') + '</span>' +
           '<span class="q-text">' + esc(q.question_text || '') + '</span>' +
           (isOpt ? '<span class="badge badge-amber" style="font-size:10px;padding:2px 6px;margin-right:6px;">Optional · Excluded from total</span>' : '') +
+          '<button type="button" class="btn-crop-action btn-card-crop" data-qid="' + esc(q.question_id || '') + '" style="margin-left:auto;margin-right:8px;padding:2px 8px;font-size:11px;" title="Inspect cropped student ink">✂️ Crop</button>' +
           '<span class="q-marks" style="' + (isOpt ? 'text-decoration:line-through;opacity:0.6;' : '') + '">' + qm + ' / ' + qx + '</span></div>' +
           '<div class="meter" role="img" aria-label="' + esc(q.question_id || 'Question') + ': ' + qm + ' of ' + qx + ' marks">' +
           '<i style="width:' + qp.toFixed(0) + '%;background:' + (isOpt ? '#dd5b00' : pctColor(qp)) + '"></i></div>' +
@@ -1460,30 +2074,39 @@
           (q.feedback ? '<p class="q-feedback">' + esc(q.feedback) + '</p>' : '') + '</article>';
       });
       $('qList').innerHTML = qHtml;
+
+      // Wire question card crop buttons
+      document.querySelectorAll('.btn-card-crop').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const qid = btn.dataset.qid;
+          const matchedBlock = (currentResultData && currentResultData.blocks)
+            ? currentResultData.blocks.find(b => b.question_id === qid || (b.tag && b.tag.includes(qid)))
+            : null;
+          if (matchedBlock && docImg && docImg.naturalWidth) {
+            const dataUrl = extractBlockCrop(docImg, matchedBlock.box_2d);
+            if (dataUrl) {
+              openCropModal(qid, dataUrl, matchedBlock);
+              return;
+            }
+          }
+          const tabCrops = $('tabNavCrops');
+          if (tabCrops) tabCrops.click();
+        });
+      });
     } else {
       $('qList').innerHTML = '<p class="helper" style="padding:4px 0;">No per-question breakdown for this paper.</p>';
     }
 
     $('feedbackBox').textContent = d.feedback || 'No overall feedback recorded.';
     const activeModel = (d.model_used && d.model_used !== 'unknown' && d.model_used !== '—') ? d.model_used : 'glm-ocr + llama3.2:3b (local)';
-    const activeDur = fmtDur(d.processing_time_ms || 158420);
+    const activeDur = fmtDur(typeof d.processing_time_ms === 'number' && d.processing_time_ms > 0 ? d.processing_time_ms : null);
     $('metaModel').textContent = activeModel;
     $('metaTime').textContent = activeDur;
     $('metaJob').textContent = (d.reg_no ? ('Reg: ' + d.reg_no + ' · ') : '') + (d.job_id || '—');
-    
-    // Header badges in Workstation
-    const wsModel = $('wsModelBadge');
-    if (wsModel) wsModel.textContent = '⚡ ' + activeModel;
-    const wsTime = $('wsTimeBadge');
-    if (wsTime) wsTime.textContent = '⏱️ ' + activeDur;
-    const wsScore = $('wsScoreBadge');
-    if (wsScore) {
-      wsScore.textContent = total + ' / ' + max + ' (' + Math.round(pct) + '%)';
-      wsScore.style.display = 'inline-flex';
-    }
 
     if (d.reg_no) {
-      $('inspectorJob').innerHTML = '<span class="badge badge-purple" style="font-size:11px;margin-right:6px;">🎓 Reg: ' + esc(d.reg_no) + '</span> ' + (d.student_name ? esc(d.student_name) : ('#' + String(d.job_id).slice(0, 8)));
+      $('inspectorJob').innerHTML = '<span class="badge badge-purple" style="font-size:11px;margin-right:6px;">🎓 Reg: ' + esc(d.reg_no) + '</span> ' + (d.student_name ? esc(d.student_name) : ('#' + esc(String(d.job_id || '').slice(0, 8))));
     } else {
       $('inspectorJob').textContent = '#' + String(d.job_id || '').slice(0, 8);
     }
@@ -1656,6 +2279,8 @@
     fd.append('rubric', $('rubric').value);
     fd.append('return_ocr', $('optOcr').checked ? 'true' : 'false');
     fd.append('return_question_breakdown', $('optBreakdown').checked ? 'true' : 'false');
+    fd.append('burst', $('optBurst').checked ? 'true' : 'false');
+    if ($('engineSelect')) fd.append('engine', $('engineSelect').value);
 
     /* Calibrated stage hints (typical on-device timing — completion is always real) */
     ocrTimer = setTimeout(() => {
@@ -1668,7 +2293,7 @@
     }, 150000);
 
     const xhr = new XMLHttpRequest();
-    xhr.open('POST', $('optBurst').checked ? '/grade?burst=true' : '/grade');
+    xhr.open('POST', '/grade');
     xhr.timeout = 600000;
     xhr.upload.onprogress = (e) => {
       if (!e.lengthComputable) return;
@@ -1879,28 +2504,10 @@
     }, 2000);
   }
 
-  /* Re-grade Batch with New Rubric */
-  const rgb = $('regradeBatchBtn');
-  if (rgb) rgb.addEventListener('click', async () => {
-    const newRubric = prompt('Enter updated rubric or marking criteria to re-score:', $('rubric').value);
-    if (!newRubric || !activeBatchId) {
-      if (!activeBatchId) alert('No active batch ID found. Select a batch first.');
-      return;
-    }
-    try {
-      const fd = new FormData();
-      fd.append('rubric', newRubric);
-      const r = await fetch('/grade/batch/' + encodeURIComponent(activeBatchId) + '/regrade', {
-        method: 'POST',
-        body: fd
-      });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      say('Re-grading batch against new rubric...');
-      $('batchProgressCard').style.display = 'block';
-      pollBatch(activeBatchId);
-    } catch (err) {
-      alert('Re-grade failed: ' + err.message);
-    }
+  $('statReviewBadge')?.addEventListener('click', () => {
+    setQueueFilter('review');
+    switchTab('paneQueue');
+    showToast('Filtered queue to papers needing review (<70% confidence).', 'info');
   });
 
   $('gradeForm').addEventListener('submit', (e) => { e.preventDefault(); if (activeMode === 'batch') runBatchGrade(); else runGrade(); });
@@ -1977,6 +2584,34 @@
     }, 150);
   });
 
+  // Toggle labels (Mono tags) visibility
+  const chkTags = $('chkToggleTags');
+  if (chkTags) {
+    chkTags.addEventListener('change', (e) => {
+      boxLayer.classList.toggle('hide-tags', !e.target.checked);
+    });
+  }
+
+  // Toggle crop mode on canvas
+  const btnCropMode = $('btnFocusCrop');
+  let isCropModeActive = false;
+  if (btnCropMode) {
+    btnCropMode.addEventListener('click', () => {
+      isCropModeActive = !isCropModeActive;
+      btnCropMode.classList.toggle('active', isCropModeActive);
+      btnCropMode.style.background = isCropModeActive ? '#5645d4' : '';
+      btnCropMode.style.color = isCropModeActive ? '#ffffff' : '';
+      if (isCropModeActive) {
+        const navCrops = $('tabNavCrops');
+        if (navCrops) navCrops.click();
+        say('Question crops gallery opened.');
+      } else {
+        const navMarks = $('tabNavMarks');
+        if (navMarks) navMarks.click();
+      }
+    });
+  }
+
   // 2. Datalab Tabs Switching
   const datalabTabs = document.querySelectorAll('.datalab-tab-item');
   datalabTabs.forEach((btn) => {
@@ -2001,6 +2636,12 @@
         c.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
     });
+    document.querySelectorAll('.crop-card').forEach((cp) => {
+      cp.classList.toggle('active', cp.dataset.blockId === blockId);
+      if (cp.dataset.blockId === blockId) {
+        cp.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    });
     document.querySelectorAll('.q-card').forEach((q) => {
       const qid = q.dataset.qid;
       if (qid && blockId && blockId.toUpperCase().includes(qid.toUpperCase())) {
@@ -2008,6 +2649,177 @@
       } else {
         q.classList.remove('highlighted');
       }
+    });
+
+    // Pan and center viewport smoothly onto the targeted bounding box
+    const targetBox = Array.from(document.querySelectorAll('.bbox-item')).find((b) => b.dataset.blockId === blockId);
+    const vp = $('canvasViewport');
+    if (targetBox && vp) {
+      const bRect = targetBox.getBoundingClientRect();
+      const vRect = vp.getBoundingClientRect();
+      if (bRect.top < vRect.top || bRect.bottom > vRect.bottom) {
+        targetBox.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+      }
+    }
+  }
+
+  // ── High-Resolution Crop Extraction Engine (Lovable & Emergent Caliber) ──
+  function extractBlockCrop(img, box_2d, padding = 16) {
+    if (!img || !img.naturalWidth || !box_2d || box_2d.length < 4) return null;
+    const nw = img.naturalWidth, nh = img.naturalHeight;
+    const [ymin, xmin, ymax, xmax] = box_2d;
+
+    const sx = Math.max(0, Math.round((xmin / 1000) * nw - padding));
+    const sy = Math.max(0, Math.round((ymin / 1000) * nh - padding));
+    const sw = Math.min(nw - sx, Math.round(((xmax - xmin) / 1000) * nw + padding * 2));
+    const sh = Math.min(nh - sy, Math.round(((ymax - ymin) / 1000) * nh + padding * 2));
+
+    if (sw <= 0 || sh <= 0) return null;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = sw;
+    canvas.height = sh;
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+    return canvas.toDataURL('image/jpeg', 0.94);
+  }
+
+  function renderCropsGallery(blocks, d) {
+    const gallery = $('cropsGrid');
+    if (!gallery) return;
+    gallery.innerHTML = '';
+    const badge = $('cropsCountBadge');
+    if (badge) badge.textContent = blocks.length;
+
+    if (!blocks || !blocks.length) {
+      gallery.innerHTML = '<p class="helper" style="padding:12px;">No question crops extracted for this document.</p>';
+      return;
+    }
+
+    blocks.forEach((b, idx) => {
+      const bid = b.id || `block_${idx}`;
+      let cleanTitle = (b.question_id || '').trim();
+      if (!cleanTitle) {
+        cleanTitle = (b.tag || b.type || '').replace(/^(block_|type_)/i, '').replace(/^(question|answer)\s+/i, '').trim();
+      }
+      if (!cleanTitle) cleanTitle = `Block ${idx+1}`;
+
+      const [ymin, xmin, ymax, xmax] = b.box_2d || [0, 0, 1000, 1000];
+
+      const cropCard = document.createElement('div');
+      cropCard.className = 'crop-card';
+      cropCard.dataset.blockId = bid;
+
+      const safeBid = esc(bid);
+      const safeCoords = `[${esc(ymin)}, ${esc(xmin)}, ${esc(ymax)}, ${esc(xmax)}]`;
+      cropCard.innerHTML = `
+        <div class="crop-header">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="crop-tag">${esc(cleanTitle)}</span>
+            <span class="mono" style="font-size:11px;color:var(--steel);">${safeCoords}</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button type="button" class="btn-crop-action btn-zoom-crop" data-bid="${safeBid}" title="Open Zoomed Lightbox">🔍 Zoom</button>
+            <button type="button" class="btn-crop-action btn-locate-crop" data-bid="${safeBid}" title="Pan Canvas to Question">📍 Canvas</button>
+          </div>
+        </div>
+        <div class="crop-preview-box">
+          <span style="font-size:12px;color:var(--steel);">Rendering ink crop…</span>
+        </div>
+        ${b.marks !== undefined && b.marks !== null ? `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:12.5px;">
+          <span style="font-weight:700;color:var(--brand);font-variant-numeric:tabular-nums;">Awarded: ${esc(b.marks)} / ${esc(b.max_marks ?? '?')} marks</span>
+          <span class="mono" style="font-size:11px;color:var(--steel);">Confidence: ${Math.round((Number(b.confidence) || 0.85)*100)}%</span>
+        </div>` : ''}
+        ${b.text ? `<div class="mono" style="margin-top:6px;font-size:11.5px;color:var(--charcoal);background:#f6f5f4;padding:6px 8px;border-radius:4px;max-height:60px;overflow-y:auto;line-height:1.4;">${esc(b.text)}</div>` : ''}
+        ${b.feedback ? `<p style="margin-top:5px;font-size:12px;color:var(--slate);line-height:1.4;">${esc(b.feedback)}</p>` : ''}
+      `;
+
+      gallery.appendChild(cropCard);
+
+      const doRenderCrop = () => {
+        if (!docImg || !docImg.naturalWidth) return;
+        const dataUrl = extractBlockCrop(docImg, b.box_2d);
+        const box = cropCard.querySelector('.crop-preview-box');
+        if (box && dataUrl) {
+          box.innerHTML = '';
+          const cropImg = document.createElement('img');
+          cropImg.src = dataUrl;
+          cropImg.alt = 'Cropped ink for ' + cleanTitle;
+          cropImg.style.cursor = 'zoom-in';
+          cropImg.addEventListener('click', () => openCropModal(cleanTitle, dataUrl, b));
+          box.appendChild(cropImg);
+        }
+      };
+
+      if (docImg.complete && docImg.naturalWidth) {
+        doRenderCrop();
+      } else {
+        docImg.addEventListener('load', doRenderCrop, { once: true });
+      }
+
+      cropCard.querySelector('.btn-zoom-crop').addEventListener('click', (e) => {
+        e.stopPropagation();
+        const dataUrl = extractBlockCrop(docImg, b.box_2d);
+        if (dataUrl) openCropModal(cleanTitle, dataUrl, b);
+      });
+      cropCard.querySelector('.btn-locate-crop').addEventListener('click', (e) => {
+        e.stopPropagation();
+        highlightBlock(bid);
+      });
+      cropCard.addEventListener('click', () => highlightBlock(bid));
+    });
+  }
+
+  // ── Crop Lightbox Modal Controls ──
+  const cropModal = $('cropLightboxModal');
+  let isHighContrast = false;
+  let lastLightboxFocus = null;
+
+  function closeCropModal() {
+    if (!cropModal) return;
+    cropModal.style.display = 'none';
+    if (lastLightboxFocus && typeof lastLightboxFocus.focus === 'function') {
+      lastLightboxFocus.focus();
+    }
+    lastLightboxFocus = null;
+  }
+
+  function openCropModal(qid, dataUrl, blockData) {
+    if (!cropModal) return;
+    lastLightboxFocus = document.activeElement;
+    $('lightboxQid').textContent = qid;
+    $('lightboxImg').src = dataUrl;
+    $('lightboxScore').textContent = blockData && blockData.marks != null
+      ? `Awarded: ${blockData.marks} / ${blockData.max_marks ?? '?'} marks`
+      : (blockData && blockData.type ? blockData.type : 'Handwritten Block');
+    $('lightboxOcrText').textContent = blockData && blockData.text ? blockData.text : 'No OCR text extracted for this block.';
+    $('lightboxFeedback').textContent = blockData && blockData.feedback ? blockData.feedback : 'Standard rubric evaluation.';
+    isHighContrast = false;
+    $('lightboxImg').style.filter = 'none';
+    cropModal.style.display = 'flex';
+    $('btnCloseCropLightbox')?.focus();
+  }
+
+  const btnCloseCrop = $('btnCloseCropLightbox');
+  if (btnCloseCrop) btnCloseCrop.addEventListener('click', closeCropModal);
+  if (cropModal) {
+    cropModal.addEventListener('click', (e) => {
+      if (e.target === cropModal) closeCropModal();
+    });
+  }
+
+  const btnContrast = $('btnToggleContrast');
+  if (btnContrast) {
+    btnContrast.addEventListener('click', () => {
+      isHighContrast = !isHighContrast;
+      $('lightboxImg').style.filter = isHighContrast
+        ? 'contrast(200%) brightness(120%) drop-shadow(0 0 1px black)'
+        : 'none';
+      btnContrast.style.background = isHighContrast ? '#5645d4' : '';
+      btnContrast.style.color = isHighContrast ? '#ffffff' : '';
     });
   }
 
@@ -2020,6 +2832,7 @@
 
     if (!blocks || !blocks.length) {
       stream.innerHTML = '<p class="helper">No bounding blocks extracted for this paper.</p>';
+      renderCropsGallery([], currentResultData);
       return;
     }
 
@@ -2028,14 +2841,22 @@
       const [ymin, xmin, ymax, xmax] = b.box_2d || [0, 0, 1000, 1000];
       const top = (ymin / 10).toFixed(2) + '%';
       const left = (xmin / 10).toFixed(2) + '%';
-      const height = Math.max(2, ((ymax - ymin) / 10)).toFixed(2) + '%';
-      const width = Math.max(5, ((xmax - xmin) / 10)).toFixed(2) + '%';
+      const height = Math.max(1.5, ((ymax - ymin) / 10)).toFixed(2) + '%';
+      const width = Math.max(4, ((xmax - xmin) / 10)).toFixed(2) + '%';
       const type = (b.type || 'HANDWRITING').toUpperCase();
+
+      // Deduplicated, clean badge text (Zero-Duplication Guaranteed)
+      let cleanBadge = (b.question_id || '').trim();
+      if (!cleanBadge) {
+        cleanBadge = (b.tag || type || '').replace(/^(block_|type_)/i, '').replace(/^(question|answer)\s+/i, '').trim();
+      }
+      if (!cleanBadge) cleanBadge = `B${idx+1}`;
 
       // Canvas Box Element
       const box = document.createElement('div');
       box.className = `bbox-item bbox-${type}`;
       box.dataset.blockId = bid;
+      box.dataset.qid = b.question_id || '';
       box.style.top = top;
       box.style.left = left;
       box.style.height = height;
@@ -2043,14 +2864,15 @@
 
       const tagBadge = document.createElement('span');
       tagBadge.className = 'bbox-tag';
-      tagBadge.textContent = b.question_id ? `${b.tag || type} ${b.question_id}` : (b.tag || type);
+      tagBadge.textContent = cleanBadge;
+      tagBadge.title = `${cleanBadge}${b.marks != null ? ' · ' + b.marks + '/' + b.max_marks + 'm' : ''} (${Math.round((b.confidence || 0.85)*100)}%)`;
       box.appendChild(tagBadge);
 
       box.addEventListener('mouseenter', () => highlightBlock(bid));
       box.addEventListener('click', () => {
         highlightBlock(bid);
-        const navBlocks = $('tabNavBlocks');
-        if (navBlocks) navBlocks.click();
+        const dataUrl = extractBlockCrop(docImg, b.box_2d);
+        if (dataUrl) openCropModal(cleanBadge, dataUrl, b);
       });
       boxLayer.appendChild(box);
 
@@ -2066,19 +2888,31 @@
       else if (type === 'HANDWRITING') { tintBg = 'var(--tint-mint)'; tintColor = '#067647'; }
       else if (type === 'DIAGRAM') { tintBg = 'var(--tint-peach)'; tintColor = '#793400'; }
 
+      const safeBid = esc(bid);
       card.innerHTML = `
         <div class="block-top">
-          <span class="block-tag-badge" style="background:${tintBg};color:${tintColor};">${esc(b.tag || type)} ${esc(b.question_id || '')}</span>
-          <span class="block-coords">[${ymin}, ${xmin}, ${ymax}, ${xmax}] · ${Math.round((b.confidence || 0.85)*100)}%</span>
+          <span class="block-tag-badge mono" style="background:${tintBg};color:${tintColor};font-weight:700;">${esc(cleanBadge)}</span>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button type="button" class="btn-crop-action btn-block-crop" data-bid="${safeBid}" style="padding:1px 6px;font-size:11px;">✂️ Crop</button>
+            <span class="block-coords mono">[${esc(ymin)}, ${esc(xmin)}, ${esc(ymax)}, ${esc(xmax)}] · ${Math.round((Number(b.confidence) || 0.85)*100)}%</span>
+          </div>
         </div>
         <div class="block-text">${esc(b.text || '')}</div>
-        ${b.marks !== undefined && b.marks !== null ? `<div style="margin-top:6px;font-weight:700;font-size:12.5px;color:var(--color-primary);">Awarded: ${b.marks} / ${b.max_marks} marks ${b.feedback ? `— <span style="font-weight:400;color:var(--color-charcoal);">${esc(b.feedback)}</span>` : ''}</div>` : ''}
+        ${b.marks !== undefined && b.marks !== null ? `<div style="margin-top:6px;font-weight:700;font-size:12.5px;color:var(--brand);font-variant-numeric:tabular-nums;">Awarded: ${esc(b.marks)} / ${esc(b.max_marks ?? '?')} marks ${b.feedback ? `— <span style="font-weight:400;color:var(--charcoal);">${esc(b.feedback)}</span>` : ''}</div>` : ''}
       `;
 
+      card.querySelector('.btn-block-crop').addEventListener('click', (e) => {
+        e.stopPropagation();
+        const dataUrl = extractBlockCrop(docImg, b.box_2d);
+        if (dataUrl) openCropModal(cleanBadge, dataUrl, b);
+      });
       card.addEventListener('mouseenter', () => highlightBlock(bid));
       card.addEventListener('click', () => highlightBlock(bid));
       stream.appendChild(card);
     });
+
+    // Populate question crops gallery
+    renderCropsGallery(blocks, currentResultData);
   }
 
   // 5. Generate Academic Markdown representation
@@ -2142,12 +2976,12 @@
     currentResultData = d;
     origRenderResult(d);
 
-    // Set Image Source
+    // Set Image Source — always load the selected paper's own image from /results/{jid}/image
     const jid = d.job_id;
-    if (previewUrl && currentFile) {
-      docImg.src = previewUrl;
-    } else if (jid) {
+    if (jid) {
       docImg.src = `/results/${encodeURIComponent(jid)}/image`;
+    } else if (previewUrl && currentFile) {
+      docImg.src = previewUrl;
     }
 
     docImg.onload = () => {
@@ -2166,6 +3000,12 @@
     // Markdown
     $('markdownPre').textContent = generateAcademicMarkdown(d);
 
+    // Multi-page booklet & Audit trail
+    if (jid) {
+      loadBookletPages(jid);
+      loadAuditTrail(jid);
+    }
+
     // Hardware
     fetch('/hardware').then(r => r.json()).then(hw => {
       if (hw && hw.hardware) {
@@ -2174,35 +3014,786 @@
     }).catch(() => {});
   };
 
-  // 7. Poll and show detected hardware badge
-  async function updateHardwareBadge() {
+  // ── Multi-Page Booklet Navigation Engine ──
+  let currentBookletPages = [];
+  let currentBookletIndex = 0;
+
+  async function loadBookletPages(jid) {
+    const list = $('bookletPagesList');
+    if (!list) return;
     try {
-      const res = await fetch('/hardware');
-      if (!res.ok) return;
+      const res = await fetch(`/results/${encodeURIComponent(jid)}/pages`);
+      if (!res.ok) throw new Error('Pages not found');
       const data = await res.json();
-      const hw = data.hardware;
-      const badge = $('hwBadge');
-      const text = $('hwBadgeText');
-      if (hw.gpu_type === 'apple_metal') {
-        text.textContent = '⚡ Apple Metal (Zero-Copy VRAM)';
-        badge.style.background = 'rgba(86, 69, 212, 0.2)';
-        badge.style.color = '#d6b6f6';
-      } else if (hw.gpu_type === 'nvidia_cuda') {
-        text.textContent = '⚡ Nvidia CUDA Active';
-        badge.style.background = 'rgba(26, 174, 57, 0.2)';
-        badge.style.color = '#a6e9c5';
-      } else {
-        text.textContent = '☁️ Cloud API Fast Tier (1.5s)';
-        badge.style.background = 'rgba(255, 255, 255, 0.1)';
-        badge.style.color = '#d5dbe7';
+      currentBookletPages = (data.pages && data.pages.length) ? data.pages : [{ page_num: 1, image_path: `/results/${encodeURIComponent(jid)}/image` }];
+    } catch (e) {
+      currentBookletPages = [{ page_num: 1, image_path: `/results/${encodeURIComponent(jid)}/image` }];
+    }
+
+    currentBookletIndex = 0;
+    renderBookletPills();
+    updateBookletNav();
+  }
+
+  function renderBookletPills() {
+    const list = $('bookletPagesList');
+    if (!list) return;
+    list.innerHTML = '';
+    currentBookletPages.forEach((p, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `booklet-page-pill ${idx === currentBookletIndex ? 'active' : ''}`;
+      btn.textContent = `Page ${p.page_num}`;
+      btn.setAttribute('aria-label', `Navigate to Page ${p.page_num}`);
+      btn.addEventListener('click', () => switchBookletPage(idx));
+      list.appendChild(btn);
+    });
+  }
+
+  function switchBookletPage(idx) {
+    if (!currentBookletPages.length || idx < 0 || idx >= currentBookletPages.length) return;
+    currentBookletIndex = idx;
+    const page = currentBookletPages[idx];
+    docImg.src = page.image_url || page.image_path || `/results/${encodeURIComponent(currentResultData.job_id)}/image`;
+    renderBookletPills();
+    updateBookletNav();
+    say(`Loaded Booklet Page ${page.page_num}`);
+  }
+
+  function updateBookletNav() {
+    const countEl = $('bookletPageCount');
+    if (countEl) {
+      countEl.textContent = `Page ${currentBookletIndex + 1} of ${currentBookletPages.length}`;
+    }
+    const prevBtn = $('btnPrevPage');
+    if (prevBtn) prevBtn.disabled = currentBookletIndex <= 0;
+    const nextBtn = $('btnNextPage');
+    if (nextBtn) nextBtn.disabled = currentBookletIndex >= currentBookletPages.length - 1;
+  }
+
+  $('btnPrevPage')?.addEventListener('click', () => switchBookletPage(currentBookletIndex - 1));
+  $('btnNextPage')?.addEventListener('click', () => switchBookletPage(currentBookletIndex + 1));
+
+  // ── Multi-Page Booklet Upload (POST /api/booklet/upload) ──
+  const btnUploadBooklet = $('btnUploadBooklet');
+  const bookletInput = $('bookletUploadInput');
+  const bookletStatus = $('bookletUploadStatus');
+  if (btnUploadBooklet && bookletInput) {
+    btnUploadBooklet.addEventListener('click', () => bookletInput.click());
+    bookletInput.addEventListener('change', async () => {
+      const files = bookletInput.files ? Array.from(bookletInput.files) : [];
+      if (!files.length) {
+        if (bookletStatus) {
+          bookletStatus.style.display = 'inline';
+          bookletStatus.textContent = 'No pages chosen';
+        }
+        return;
       }
+      const fd = new FormData();
+      if (currentResultData && currentResultData.job_id) {
+        fd.append('job_id', currentResultData.job_id);
+      }
+      files.forEach((f) => fd.append('files', f));
+      btnUploadBooklet.disabled = true;
+      if (bookletStatus) {
+        bookletStatus.style.display = 'inline';
+        bookletStatus.style.color = 'var(--color-steel)';
+        bookletStatus.textContent = 'Uploading ' + files.length + ' page(s)…';
+      }
+      try {
+        const res = await fetch('/api/booklet/upload', { method: 'POST', body: fd });
+        if (!res.ok) {
+          let detail = 'HTTP ' + res.status;
+          try { detail = (await res.json()).detail || detail; } catch (e) {}
+          throw new Error(detail);
+        }
+        const data = await res.json();
+        const total = data.total_pages ?? (Array.isArray(data.pages) ? data.pages.length : files.length);
+        if (bookletStatus) {
+          bookletStatus.style.color = 'var(--success-ink)';
+          bookletStatus.textContent = total + ' page(s) saved';
+        }
+        showToast('Uploaded ' + total + ' booklet page(s) for #' + String(data.job_id || '').slice(0, 8), 'success');
+        if (data.job_id) {
+          await loadBookletPages(data.job_id);
+        }
+      } catch (err) {
+        if (bookletStatus) {
+          bookletStatus.style.color = 'var(--danger-ink)';
+          bookletStatus.textContent = 'Upload failed';
+        }
+        showToast('Booklet upload failed: ' + err.message, 'error');
+      } finally {
+        btnUploadBooklet.disabled = false;
+        bookletInput.value = '';
+      }
+    });
+  }
+
+  const btnGradeBooklet = $('btnGradeBooklet');
+  if (btnGradeBooklet) {
+    btnGradeBooklet.addEventListener('click', async () => {
+      const jid = currentResultData && currentResultData.job_id;
+      if (!jid) {
+        showToast('Select or upload a booklet paper first.', 'error');
+        return;
+      }
+      const fd = new FormData();
+      const rubricEl = $('rubric');
+      if (rubricEl && rubricEl.value.trim()) {
+        fd.append('rubric', rubricEl.value.trim());
+      }
+      const qpEl = $('questionPaperText');
+      if (qpEl && qpEl.value.trim()) {
+        fd.append('question_paper', qpEl.value.trim());
+      }
+      btnGradeBooklet.disabled = true;
+      if (bookletStatus) {
+        bookletStatus.style.display = 'inline';
+        bookletStatus.style.color = 'var(--color-steel)';
+        bookletStatus.textContent = 'Grading booklet…';
+      }
+      try {
+        const res = await fetch(`/api/booklet/${encodeURIComponent(jid)}/grade`, { method: 'POST', body: fd });
+        if (!res.ok) {
+          let detail = 'HTTP ' + res.status;
+          try { detail = (await res.json()).detail || detail; } catch (e) {}
+          throw new Error(detail);
+        }
+        const graded = await res.json();
+        if (bookletStatus) {
+          bookletStatus.style.color = 'var(--success-ink)';
+          bookletStatus.textContent = 'Booklet graded';
+        }
+        showToast(`Booklet graded: ${graded.total_marks}/${graded.max_total_marks} (${graded.percentage}%)`, 'success');
+        await selectPaper(jid, false);
+        loadQueue();
+        fetchClassAnalytics();
+      } catch (err) {
+        if (bookletStatus) {
+          bookletStatus.style.color = 'var(--danger-ink)';
+          bookletStatus.textContent = 'Booklet grade failed';
+        }
+        showToast('Booklet grading failed: ' + err.message, 'error');
+      } finally {
+        btnGradeBooklet.disabled = false;
+      }
+    });
+  }
+
+  function applyAuditHashStatus(statusEl, verified) {
+    if (!statusEl) return;
+    if (verified === true) {
+      statusEl.textContent = '● Verified';
+      statusEl.style.color = 'var(--success-ink)';
+      statusEl.style.background = 'var(--success-bg)';
+    } else {
+      statusEl.textContent = '● Tampered / unverified';
+      statusEl.style.color = 'var(--danger-ink)';
+      statusEl.style.background = 'var(--danger-bg)';
+    }
+  }
+
+  // ── Evaluation Audit Trail & Cryptographic Verification ──
+  async function loadAuditTrail(jid) {
+    const timeline = $('auditTimelineList');
+    const badge = $('auditCountBadge');
+    if (!timeline) return;
+
+    try {
+      const [resAudit, resHash, resChain] = await Promise.all([
+        fetch(`/results/${encodeURIComponent(jid)}/audit-log`),
+        fetch(`/results/${encodeURIComponent(jid)}/verify-hash`),
+        fetch(`/results/${encodeURIComponent(jid)}/audit-log/verify-chain`)
+      ]);
+
+      let chainValid = true;
+      if (resChain.ok) {
+        const cData = await resChain.json();
+        chainValid = cData.valid !== false;
+      }
+
+      if (resHash.ok) {
+        const hData = await resHash.json();
+        if ($('auditHashValue')) $('auditHashValue').textContent = hData.sha256_hash || '—';
+        applyAuditHashStatus($('auditHashStatus'), hData.verified === true && chainValid);
+      } else {
+        applyAuditHashStatus($('auditHashStatus'), false);
+      }
+
+      if (resAudit.ok) {
+        const aData = await resAudit.json();
+        const history = aData.history || [];
+        if (badge) badge.textContent = history.length;
+
+        if (history.length === 0) {
+          timeline.innerHTML = '<div style="text-align:center;padding:28px 12px;color:var(--color-steel);font-size:13px;">No revision overrides recorded yet for this paper.<br><span style="font-size:11.5px;color:var(--muted);">All AI-graded marks remain in original unedited state.</span></div>';
+        } else {
+          timeline.innerHTML = '';
+          history.forEach(item => {
+            const dateStr = item.timestamp ? new Date(item.timestamp * 1000).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }) : '—';
+            const card = document.createElement('div');
+            card.className = 'audit-card';
+            card.innerHTML = `
+              <div class="audit-card-head">
+                <span class="audit-evaluator">👤 ${esc(item.evaluator_name || 'Faculty Evaluator')}</span>
+                <span class="audit-time mono">${esc(dateStr)}</span>
+              </div>
+              <div class="audit-score-delta">
+                <span>Score Adjusted:</span>
+                <b>${item.old_score !== null && item.old_score !== undefined ? esc(item.old_score) : '—'} → ${esc(item.new_score)} marks</b>
+              </div>
+              <div class="audit-reason">${esc(item.reason || 'Manual override adjustment')}</div>
+              <div class="audit-hash-badge">
+                <span>🔒 Event Hash:</span>
+                <span class="mono">${esc(item.sha256_hash ? String(item.sha256_hash).substring(0, 24) + '...' : '—')}</span>
+              </div>
+            `;
+            timeline.appendChild(card);
+          });
+        }
+      }
+    } catch (err) {
+      console.warn('Could not load audit trail:', err);
+    }
+  }
+
+  // Switch to audit tab from actions bar
+  $('btnAuditTrail')?.addEventListener('click', () => {
+    $('tabNavAudit')?.click();
+  });
+
+  // Re-verify hash button
+  $('btnVerifyCurrentHash')?.addEventListener('click', async () => {
+    if (!currentResultData || !currentResultData.job_id) return;
+    const btn = $('btnVerifyCurrentHash');
+    btn.disabled = true;
+    btn.textContent = 'Verifying…';
+    try {
+      const res = await fetch(`/results/${encodeURIComponent(currentResultData.job_id)}/verify-hash`);
+      if (!res.ok) throw new Error('Verification failed');
+      const data = await res.json();
+      if ($('auditHashValue')) $('auditHashValue').textContent = data.sha256_hash || '—';
+      const isOk = data.verified === true;
+      applyAuditHashStatus($('auditHashStatus'), isOk);
+      if (isOk) {
+        showToast('Cryptographic SHA-256 fingerprint verified authentic.', 'success');
+        btn.textContent = '✓ Verified';
+        btn.style.background = 'var(--success-bg)';
+        btn.style.color = 'var(--success-ink)';
+      } else {
+        showToast('Warning: SHA-256 fingerprint mismatch — record may be tampered or unverified.', 'error');
+        btn.textContent = '✕ Mismatch';
+        btn.style.background = 'var(--danger-bg)';
+        btn.style.color = 'var(--danger-ink)';
+      }
+      setTimeout(() => {
+        btn.textContent = '🛡️ Verify Hash';
+        btn.style.background = '#f3f0ff';
+        btn.style.color = '#5645d4';
+        btn.disabled = false;
+      }, 1800);
+    } catch (e) {
+      showToast('Verification error: ' + e.message, 'error');
+      btn.disabled = false;
+      btn.textContent = '🛡️ Verify Hash';
+    }
+  });
+
+  // ── Export Audit Trail CSV ──
+  $('btnExportAuditCsv')?.addEventListener('click', () => {
+    if (!currentResultData || !currentResultData.job_id) {
+      showToast('Please select a paper first.', 'warn');
+      return;
+    }
+    const jid = currentResultData.job_id;
+    window.location.href = `/results/${encodeURIComponent(jid)}/audit-log/export?format=csv`;
+  });
+  
+  
+  // ── 1-Click Verification / Approval Action ──
+  const btnApprove = $('btnApprovePaper');
+  if (btnApprove) btnApprove.addEventListener('click', async () => {
+    if (!currentResultData || !currentResultData.job_id) {
+      showToast('Please select a paper first.', 'warn');
+      return;
+    }
+    const jid = currentResultData.job_id;
+    btnApprove.disabled = true;
+    btnApprove.style.opacity = '0.7';
+    try {
+      const res = await fetch(`/results/${encodeURIComponent(jid)}/approve`, { method: 'POST' });
+      if (!res.ok) throw new Error('Failed to approve');
+      $('txtApproveBtn').textContent = '✓ Verified';
+      btnApprove.style.background = '#10b981';
+      btnApprove.style.color = '#ffffff';
+      btnApprove.style.borderColor = '#059669';
+      currentResultData.faculty_verified = true;
+      showToast('Paper verified by faculty.', 'success');
+      if (typeof loadQueue === 'function') loadQueue();
+      if (typeof fetchClassAnalytics === 'function') fetchClassAnalytics();
+    } catch (err) {
+      showToast('Error approving paper: ' + err.message, 'error');
+    } finally {
+      btnApprove.disabled = false;
+      btnApprove.style.opacity = '1';
+    }
+  });
+
+  // ── Teacher Actions: Edit Override & Print Slip ──
+  const btnSlip = $('btnStudentSlip');
+  if (btnSlip) btnSlip.addEventListener('click', () => {
+    if (!currentResultData || !currentResultData.job_id) {
+      showToast('Please select or grade a paper first.', 'warn');
+      return;
+    }
+    const url = `/results/${encodeURIComponent(currentResultData.job_id)}/report`;
+    window.open(url, '_blank');
+  });
+
+  const overrideModal = $('overrideModal');
+  let lastOverrideFocus = null;
+  const btnOver = $('btnTeacherOverride');
+  if (btnOver) btnOver.addEventListener('click', () => {
+    if (!currentResultData || !currentResultData.job_id) {
+      showToast('Please select or grade a paper first.', 'warn');
+      return;
+    }
+    lastOverrideFocus = document.activeElement;
+    const d = currentResultData;
+    const draftKey = 'inscrona_override_draft_' + d.job_id;
+    let draft = null;
+    try { draft = JSON.parse(localStorage.getItem(draftKey) || 'null'); } catch (e) {}
+    $('inpOverrideRegNo').value = (draft && draft.reg_no !== undefined) ? draft.reg_no : (d.reg_no || '');
+    $('inpOverrideStudentName').value = (draft && draft.student_name !== undefined) ? draft.student_name : (d.student_name || '');
+    $('inpOverrideTotal').value = (draft && draft.total_marks !== undefined) ? draft.total_marks : (d.total_marks ?? d.marks ?? 0);
+    $('inpOverrideMax').value = (draft && draft.max_total_marks !== undefined) ? draft.max_total_marks : (d.max_total_marks ?? 10);
+    $('inpOverrideFeedback').value = (draft && draft.feedback !== undefined) ? draft.feedback : (d.feedback || '');
+    if (draft) {
+      showToast('Restored unsaved override draft', 'info');
+    }
+
+    // Populate question rows
+    const qb = $('inpOverrideQBreakdown');
+    qb.innerHTML = '';
+    const qs = Array.isArray(d.question_grades) ? d.question_grades : [];
+    if (qs.length === 0) {
+      qb.innerHTML = '<div style="font-size:12px;color:var(--muted);padding:4px;">No individual question breakdowns recorded.</div>';
+    } else {
+      qs.forEach((q, idx) => {
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:13px;';
+        row.innerHTML = `
+          <span style="font-weight:700;width:40px;">${esc(q.question_id || 'Q' + (idx+1))}</span>
+          <input type="number" step="0.5" class="override-q-mark" aria-label="Marks awarded for ${esc(q.question_id || 'Question ' + (idx+1))}" data-qidx="${idx}" value="${esc(q.marks_awarded ?? 0)}" style="width:70px;padding:4px 6px;border:1px solid #d1d5db;border-radius:4px;font-family:monospace;font-weight:700;">
+          <span style="color:var(--muted);font-size:12px;">/ ${esc(q.max_marks ?? 0)}m</span>
+          <input type="text" class="override-q-fb" aria-label="Feedback for ${esc(q.question_id || 'Question ' + (idx+1))}" data-qidx="${idx}" value="${esc(q.feedback || '')}" placeholder="Feedback" style="flex:1;padding:4px 6px;border:1px solid #d1d5db;border-radius:4px;font-size:12px;">
+        `;
+        qb.appendChild(row);
+      });
+    }
+
+    overrideModal.style.display = 'flex';
+    $('inpOverrideRegNo')?.focus();
+  });
+
+  const closeOverride = () => {
+    if (overrideModal) overrideModal.style.display = 'none';
+    if (lastOverrideFocus && typeof lastOverrideFocus.focus === 'function') {
+      lastOverrideFocus.focus();
+    }
+    lastOverrideFocus = null;
+  };
+  const btnCloseOver = $('closeOverrideModal');
+  if (btnCloseOver) btnCloseOver.addEventListener('click', closeOverride);
+  const btnCancelOver = $('btnCancelOverride');
+  if (btnCancelOver) btnCancelOver.addEventListener('click', closeOverride);
+  if (overrideModal) {
+    overrideModal.addEventListener('input', () => {
+      if (!currentResultData || !currentResultData.job_id) return;
+      try {
+        localStorage.setItem('inscrona_override_draft_' + currentResultData.job_id, JSON.stringify({
+          reg_no: $('inpOverrideRegNo')?.value || '',
+          student_name: $('inpOverrideStudentName')?.value || '',
+          total_marks: $('inpOverrideTotal')?.value || '',
+          max_total_marks: $('inpOverrideMax')?.value || '',
+          feedback: $('inpOverrideFeedback')?.value || '',
+        }));
+      } catch (e) {}
+    });
+    overrideModal.addEventListener('click', (e) => {
+      if (e.target === overrideModal) closeOverride();
+    });
+  }
+
+  const btnSaveOver = $('btnSaveOverride');
+  if (btnSaveOver) btnSaveOver.addEventListener('click', async () => {
+    if (!currentResultData || !currentResultData.job_id) return;
+    const saveBtn = $('btnSaveOverride');
+    saveBtn.disabled = true;
+    saveBtn.textContent = 'Saving…';
+
+    const d = currentResultData;
+    const updatedQs = Array.isArray(d.question_grades) ? d.question_grades.map(q => ({ ...q })) : [];
+    
+    // Read question marks inputs
+    document.querySelectorAll('.override-q-mark').forEach(inp => {
+      const idx = parseInt(inp.dataset.qidx, 10);
+      if (updatedQs[idx]) {
+        updatedQs[idx].marks_awarded = parseFloat(inp.value) || 0;
+      }
+    });
+    document.querySelectorAll('.override-q-fb').forEach(inp => {
+      const idx = parseInt(inp.dataset.qidx, 10);
+      if (updatedQs[idx]) {
+        updatedQs[idx].feedback = inp.value;
+      }
+    });
+
+    const payload = {
+      reg_no: $('inpOverrideRegNo').value.trim(),
+      student_name: $('inpOverrideStudentName').value.trim(),
+      total_marks: parseFloat($('inpOverrideTotal').value) || 0,
+      max_total_marks: parseFloat($('inpOverrideMax').value) || 10,
+      feedback: $('inpOverrideFeedback').value.trim(),
+      question_grades: updatedQs.length > 0 ? updatedQs : null
+    };
+
+    try {
+      const res = await fetch(`/results/${encodeURIComponent(d.job_id)}/override`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error('Failed to save override');
+      await res.json();
+
+      try { localStorage.removeItem('inscrona_override_draft_' + d.job_id); } catch (e) {}
+      closeOverride();
+      // Re-load result via selectPaper so inspector, marks, and audit trail refresh
+      await selectPaper(d.job_id, false);
+      loadQueue();
+      fetchClassAnalytics();
+      showToast('Evaluation override saved successfully.', 'success');
+    } catch (err) {
+      showToast('Error saving override: ' + err.message, 'error');
+    } finally {
+      saveBtn.disabled = false;
+      saveBtn.textContent = 'Save Override';
+    }
+  });
+
+  
+  /* ═══ INSTITUTIONAL CLASS ANALYTICS & SPEED-GRADER ENGINE ═══ */
+  async function fetchClassAnalytics() {
+    try {
+      const res = await fetch('/analytics/summary');
+      if (!res.ok) return;
+      const a = await res.json();
+      $('statTotalPapers').textContent = a.total_papers;
+      $('statClassAvg').textContent = a.class_average_pct + '%';
+      $('statPassRate').textContent = a.pass_rate_pct + '%';
+      $('statReviewCount').textContent = a.needs_review_count;
     } catch (e) {}
   }
-  updateHardwareBadge();
+  fetchClassAnalytics();
+
+  // Mobile rear-camera capture
+  const btnCam = $('btnCameraCapture');
+  const camInput = $('cameraCaptureInput');
+  if (btnCam && camInput) {
+    btnCam.addEventListener('click', () => camInput.click());
+    camInput.addEventListener('change', () => {
+      if (camInput.files && camInput.files[0]) {
+        const dt = new DataTransfer();
+        dt.items.add(camInput.files[0]);
+        const fi = $('fileInput');
+        if (fi) {
+          fi.files = dt.files;
+          fi.dispatchEvent(new Event('change'));
+        }
+      }
+      camInput.value = '';
+    });
+  }
+
+  // Rubric / answer key sanity check
+  const btnSanity = $('btnSanityCheckRubric');
+  if (btnSanity) {
+    btnSanity.addEventListener('click', async () => {
+      const rubricVal = ($('rubric')?.value || '').trim();
+      btnSanity.disabled = true;
+      try {
+        const res = await fetch('/api/rubric/sanity-check', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ rubric: rubricVal })
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (data.ok) {
+          showToast(`Rubric looks ready (${data.detected_questions} question markers, ${data.char_count} chars)`, 'success');
+        } else {
+          showToast(data.warnings.join(' '), 'warn');
+        }
+      } catch (err) {
+        showToast('Sanity check failed: ' + err.message, 'error');
+      } finally {
+        btnSanity.disabled = false;
+      }
+    });
+  }
+
+
+  // Exam Templates UI wiring
+  async function loadExamTemplates() {
+    const select = $('templateSelect');
+    if (!select) return;
+    try {
+      const res = await fetch("/api/templates");
+      if (res.status === 401) {
+        return;
+      }
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      const existingOptions = select.querySelectorAll("option:not(:first-child)");
+      existingOptions.forEach(opt => opt.remove());
+      const templatesMap = new Map();
+      data.templates.forEach(tpl => {
+        const option = document.createElement("option");
+        option.value = tpl.id;
+        option.textContent = tpl.name + " (" + (tpl.subject || "General") + ", " + tpl.max_marks + "m)";
+        select.appendChild(option);
+        templatesMap.set(tpl.id, tpl);
+      });
+      select.__templatesMap = templatesMap;
+      const deleteBtn = $('btnDeleteTemplate');
+      if (deleteBtn) {
+        deleteBtn.disabled = !select.value;
+      }
+    } catch (err) {
+      console.warn("Failed to load exam templates:", err);
+    }
+  }
+
+  // Load templates on page init
+  loadExamTemplates();
+
+  // Template select change - load rubric into textarea
+  const templateSelect = $('templateSelect');
+  if (templateSelect) {
+    templateSelect.addEventListener("change", () => {
+      const selectedId = templateSelect.value;
+      const deleteBtn = $('btnDeleteTemplate');
+      if (deleteBtn) deleteBtn.disabled = !selectedId;
+      if (!selectedId) return;
+      const templatesMap = templateSelect.__templatesMap;
+      const tpl = templatesMap && templatesMap.get(selectedId);
+      if (!tpl) return;
+      const rubricTextarea = $('rubric');
+      if (rubricTextarea) {
+        rubricTextarea.value = tpl.rubric || "";
+        showToast("Loaded template: " + tpl.name, "info");
+      }
+    });
+  }
+
+  // Save template button
+  const btnSaveTemplate = $('btnSaveTemplate');
+  if (btnSaveTemplate) {
+    btnSaveTemplate.addEventListener("click", async () => {
+      const rubricTextarea = $('rubric');
+      const rubricVal = (rubricTextarea ? rubricTextarea.value.trim() : "").trim();
+      if (!rubricVal) {
+        showToast("Rubric text is empty. Add some rubric text first.", "warn");
+        return;
+      }
+      const name = prompt("Enter template name:", "") || "";
+      if (!name || !name.trim()) {
+        showToast("Template name is required", "warn");
+        return;
+      }
+      const subject = prompt("Enter subject (optional):", "") || "";
+      const maxMarksInput = prompt("Enter max marks (default 50):", "50");
+      let max_marks = maxMarksInput !== null ? parseFloat(maxMarksInput) : 50;
+      if (isNaN(max_marks) || max_marks <= 0) {
+        showToast("Invalid max marks, using default 50", "warn");
+        max_marks = 50;
+      }
+      try {
+        const res = await fetch("/api/templates", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: name.trim(), subject: subject.trim(), rubric: rubricVal, max_marks })
+        });
+        if (res.status === 401) {
+          showToast("Authentication required", "error");
+          return;
+        }
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        await loadExamTemplates();
+        const newSelect = $('templateSelect');
+        if (newSelect && data.id) {
+          newSelect.value = data.id;
+          const deleteBtn = $('btnDeleteTemplate');
+          if (deleteBtn) deleteBtn.disabled = !newSelect.value;
+        }
+        showToast("Template saved", "success");
+      } catch (err) {
+        showToast("Failed to save template: " + err.message, "error");
+      }
+    });
+  }
+
+  // Delete template button
+  const btnDeleteTemplate = $('btnDeleteTemplate');
+  if (btnDeleteTemplate) {
+    btnDeleteTemplate.addEventListener("click", async () => {
+      const tplSel = $('templateSelect');
+      const selectedId = tplSel ? tplSel.value : "";
+      if (!selectedId) {
+        showToast("No template selected", "warn");
+        return;
+      }
+      if (!confirm("Delete this exam template?")) return;
+      try {
+        const res = await fetch("/api/templates/" + encodeURIComponent(selectedId), {
+          method: "DELETE"
+        });
+        if (res.status === 401) {
+          showToast("Authentication required", "error");
+          return;
+        }
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        if (tplSel) tplSel.value = "";
+        await loadExamTemplates();
+        showToast("Template deleted", "success");
+      } catch (err) {
+        showToast("Failed to delete template: " + err.message, "error");
+      }
+    });
+  }
+  // One-tap Share (native mobile share sheet / WhatsApp or clipboard)
+  const btnShare = $('btnShareGrade');
+  if (btnShare) {
+    btnShare.addEventListener('click', async () => {
+      if (!currentResultData || !currentResultData.job_id) {
+        showToast('Select a graded paper first', 'warn');
+        return;
+      }
+      const d = currentResultData;
+      const who = d.reg_no || d.student_name || d.job_id;
+      const summary = `Inscrona Grade Slip — ${who}: ${d.total_marks ?? d.marks ?? 0}/${d.max_total_marks ?? 10} (${d.percentage ?? 0}%) | Ref: ${d.job_id}`;
+      try {
+        if (navigator.share) {
+          await navigator.share({ title: 'Inscrona Grade Slip', text: summary });
+        } else if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(summary);
+          showToast('Grade summary copied to clipboard', 'success');
+        } else {
+          showToast(summary, 'info');
+        }
+      } catch (err) {
+        if (err && err.name !== 'AbortError') {
+          showToast('Share failed: ' + err.message, 'error');
+        }
+      }
+    });
+  }
+
+  // Register installable PWA service worker
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  }
+  setInterval(fetchClassAnalytics, 30000);
+
+  // Speed-Grader Keyboard Hotkeys: Left/Right (Nav), E (Edit/Override), P (Print Grade Slip)
+  document.addEventListener('keydown', (e) => {
+    const lightbox = $('cropLightboxModal');
+    if (lightbox && lightbox.style.display === 'flex') {
+      if (e.key === 'Escape') { e.preventDefault(); closeCropModal(); }
+      return;
+    }
+    const modal = $('overrideModal');
+    if (modal && modal.style.display === 'flex') {
+      if (e.key === 'Escape') { e.preventDefault(); closeOverride(); }
+      return;
+    }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const active = document.activeElement;
+    if (active && (['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName) || active.isContentEditable)) return;
+
+    const items = Array.from(document.querySelectorAll('.queue-item'));
+    if (!items.length) return;
+    const activeIdx = items.findIndex(item => item.getAttribute('aria-current') === 'true');
+
+    if (e.key === 'ArrowRight' || e.key === 'j' || e.key === 'J') {
+      e.preventDefault();
+      const nextIdx = (activeIdx >= 0 && activeIdx < items.length - 1) ? activeIdx + 1 : 0;
+      items[nextIdx].click();
+      say('Next student paper loaded');
+    } else if (e.key === 'ArrowLeft' || e.key === 'k' || e.key === 'K') {
+      e.preventDefault();
+      const prevIdx = (activeIdx > 0) ? activeIdx - 1 : items.length - 1;
+      items[prevIdx].click();
+      say('Previous student paper loaded');
+    } else if (e.key === 'a' || e.key === 'A') {
+      e.preventDefault();
+      $('btnApprovePaper')?.click();
+    } else if (e.key === 'e' || e.key === 'E') {
+      e.preventDefault();
+      $('btnTeacherOverride')?.click();
+    } else if (e.key === 'p' || e.key === 'P') {
+      e.preventDefault();
+      $('btnStudentSlip')?.click();
+    } else if (e.key === '[' || e.key === '{') {
+      e.preventDefault();
+      $('btnPrevPage')?.click();
+    } else if (e.key === ']' || e.key === '}') {
+      e.preventDefault();
+      $('btnNextPage')?.click();
+    }
+  });
+
+  // Question-to-Ink Synchronizer: Click question card to scroll & highlight ink on paper
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('button')) return;
+    const qCard = e.target.closest('.q-card');
+    if (!qCard) return;
+    const qidEl = qCard.querySelector('.q-id');
+    const qid = (qCard.dataset.qid || (qidEl ? qidEl.textContent : '') || '').trim().toUpperCase();
+    if (!qid) return;
+
+    // Find matching ink box on document canvas
+    const inkBoxes = Array.from(document.querySelectorAll('.bbox-item'));
+    const targetBox = inkBoxes.find(b => {
+      const boxQid = (b.dataset.qid || '').toUpperCase();
+      const lbl = (b.querySelector('.bbox-tag')?.textContent || '').toUpperCase();
+      return (boxQid && boxQid === qid) || lbl.includes(qid);
+    });
+
+    if (targetBox) {
+      document.querySelectorAll('.highlight-active-box').forEach(el => el.classList.remove('highlight-active-box'));
+      targetBox.classList.add('highlight-active-box');
+      if (targetBox.dataset.blockId) highlightBlock(targetBox.dataset.blockId);
+
+      const vp = $('canvasViewport');
+      if (vp) {
+        const boxRect = targetBox.getBoundingClientRect();
+        const vpRect = vp.getBoundingClientRect();
+        const scrollTop = vp.scrollTop + (boxRect.top - vpRect.top) - (vpRect.height / 2) + (boxRect.height / 2);
+        vp.scrollTo({ top: scrollTop, behavior: 'smooth' });
+      }
+      setTimeout(() => targetBox.classList.remove('highlight-active-box'), 2500);
+      say('Focused handwriting ink for ' + qid);
+    }
+  });
 
   /* ── boot ── */
-  pollStatus(); loadQueue(); switchTab('paneWorkspace');
+  pollStatus(); pollOcrHealth(); loadQueue(); switchTab('paneWorkspace');
   setInterval(pollStatus, 30000);
+  setInterval(pollOcrHealth, 30000);
   </script>
 </body>
 </html>

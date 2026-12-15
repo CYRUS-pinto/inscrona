@@ -17,6 +17,12 @@ class StagedBatchManager:
     def __init__(self, db_path: str = "database.db"):
         self.db_path = db_path
 
+    def _connect(self) -> sqlite3.Connection:
+        conn = sqlite3.connect(self.db_path, timeout=15.0)
+        conn.execute("PRAGMA journal_mode=WAL;")
+        conn.execute("PRAGMA foreign_keys=ON;")
+        return conn
+
     def _ensure_db(self, conn: sqlite3.Connection):
         conn.execute("""
             CREATE TABLE IF NOT EXISTS batches (
@@ -51,7 +57,7 @@ class StagedBatchManager:
 
     async def init_db(self):
         def _init():
-            with sqlite3.connect(self.db_path) as conn:
+            with self._connect() as conn:
                 self._ensure_db(conn)
                 conn.commit()
         await asyncio.to_thread(_init)
@@ -67,7 +73,7 @@ class StagedBatchManager:
         total = len(items)
 
         def _insert():
-            with sqlite3.connect(self.db_path) as conn:
+            with self._connect() as conn:
                 self._ensure_db(conn)
                 conn.execute(
                     "INSERT INTO batches (batch_id, rubric, engine, status, current_phase, total_papers) VALUES (?, ?, ?, ?, ?, ?)",
@@ -87,7 +93,7 @@ class StagedBatchManager:
 
     async def update_paper_ocr(self, job_id: str, ocr_text: str, error: Optional[str] = None):
         def _update():
-            with sqlite3.connect(self.db_path) as conn:
+            with self._connect() as conn:
                 self._ensure_db(conn)
                 if error:
                     conn.execute(
@@ -111,11 +117,11 @@ class StagedBatchManager:
         feedback: str = "",
         error: Optional[str] = None
     ):
-        percentage = (marks / max_marks * 100.0) if max_marks > 0 else 0.0
+        percentage = min(100.0, max(0.0, (marks / max_marks * 100.0))) if max_marks > 0 else 0.0
         conf_level = "high" if confidence >= 0.75 else ("medium" if confidence >= 0.5 else "low")
 
         def _update():
-            with sqlite3.connect(self.db_path) as conn:
+            with self._connect() as conn:
                 self._ensure_db(conn)
                 if error:
                     conn.execute(
@@ -136,7 +142,7 @@ class StagedBatchManager:
 
     async def set_batch_phase(self, batch_id: str, phase: int, status: str):
         def _update():
-            with sqlite3.connect(self.db_path) as conn:
+            with self._connect() as conn:
                 self._ensure_db(conn)
                 conn.execute(
                     "UPDATE batches SET current_phase = ?, status = ? WHERE batch_id = ?",
@@ -147,17 +153,20 @@ class StagedBatchManager:
 
     async def reset_batch_for_regrade(self, batch_id: str, new_rubric: str):
         """
-        Resets all papers to ocr_done and updates rubric, skipping vision OCR completely.
+        Resets all papers with cached OCR to ocr_done and updates rubric, skipping vision OCR completely.
         """
         def _reset():
-            with sqlite3.connect(self.db_path) as conn:
+            with self._connect() as conn:
                 self._ensure_db(conn)
+                row = conn.execute("SELECT batch_id FROM batches WHERE batch_id = ?", (batch_id,)).fetchone()
+                if not row:
+                    raise ValueError(f"Batch {batch_id} not found")
                 conn.execute(
                     "UPDATE batches SET rubric = ?, current_phase = 2, status = 'phase2_grading' WHERE batch_id = ?",
                     (new_rubric, batch_id)
                 )
                 conn.execute(
-                    "UPDATE batch_papers SET marks = NULL, max_marks = NULL, percentage = NULL, confidence = NULL, feedback = NULL, status = 'ocr_done', error_message = NULL WHERE batch_id = ?",
+                    "UPDATE batch_papers SET marks = NULL, max_marks = NULL, percentage = NULL, confidence = NULL, feedback = NULL, status = 'ocr_done', error_message = NULL WHERE batch_id = ? AND ocr_text IS NOT NULL AND ocr_text != ''",
                     (batch_id,)
                 )
                 conn.commit()
@@ -165,7 +174,7 @@ class StagedBatchManager:
 
     async def get_status(self, batch_id: str) -> Dict[str, Any]:
         def _get():
-            with sqlite3.connect(self.db_path) as conn:
+            with self._connect() as conn:
                 self._ensure_db(conn)
                 conn.row_factory = sqlite3.Row
                 row = conn.execute("SELECT * FROM batches WHERE batch_id = ?", (batch_id,)).fetchone()

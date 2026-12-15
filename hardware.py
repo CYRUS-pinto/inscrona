@@ -28,6 +28,42 @@ def _has_nvidia_cuda() -> bool:
         pass
     return False
 
+def _detect_amd_gpu() -> str:
+    """Checks for an AMD Radeon / RX GPU (Vulkan or ROCm) on Windows or Linux."""
+    if os.getenv("OLLAMA_VULKAN", "").strip().lower() in ("1", "true", "yes"):
+        return "AMD Vulkan GPU (OLLAMA_VULKAN=1)"
+    try:
+        res = subprocess.run(
+            ["rocm-smi", "--showproductname"],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            timeout=1.5,
+        )
+        if res.returncode == 0 and "AMD" in res.stdout.upper():
+            return "AMD ROCm GPU"
+    except Exception:
+        pass
+    if sys.platform == "win32":
+        try:
+            res = subprocess.run(
+                ["wmic", "path", "win32_VideoController", "get", "Name"],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+                timeout=2.0,
+            )
+            if res.returncode == 0:
+                for line in res.stdout.splitlines():
+                    if "RADEON" in line.upper() or "AMD" in line.upper():
+                        name = line.strip()
+                        if name:
+                            return name
+        except Exception:
+            pass
+    return ""
+
+
 def _is_apple_silicon() -> bool:
     """Checks if running on Apple Silicon (M1/M2/M3/M4) with Metal acceleration."""
     if sys.platform == "darwin":
@@ -38,8 +74,8 @@ def _is_apple_silicon() -> bool:
 
 def detect_hardware() -> Dict[str, Any]:
     """
-    Auto-detects host system architecture, GPU accelerators, and optimal engine.
-    Works universally across macOS Apple Silicon, Windows/Linux Nvidia CUDA, and CPU laptops.
+    Auto-detects host system architecture, GPU accelerators, and optimal local-first engine.
+    Works across macOS Apple Silicon, Nvidia CUDA, AMD Vulkan/ROCm, and CPU laptops.
     """
     plat = sys.platform
     cpu_cores = os.cpu_count() or 4
@@ -67,16 +103,29 @@ def detect_hardware() -> Dict[str, Any]:
             "metal_supported": False,
             "description": "Nvidia CUDA Core Acceleration"
         }
+
+    amd_name = _detect_amd_gpu()
+    if amd_name:
+        return {
+            "platform": plat,
+            "architecture": platform.machine(),
+            "gpu_type": "amd_vulkan",
+            "gpu_name": amd_name,
+            "recommended_engine": "staged_local",
+            "cpu_cores": cpu_cores,
+            "metal_supported": False,
+            "description": f"AMD Vulkan/ROCm Local Acceleration ({amd_name}, sequential zero-resident VRAM)"
+        }
         
     return {
         "platform": plat,
         "architecture": platform.machine(),
         "gpu_type": "cpu",
         "gpu_name": "None (Host CPU)",
-        "recommended_engine": "cloud_api",
+        "recommended_engine": "staged_local",
         "cpu_cores": cpu_cores,
         "metal_supported": False,
-        "description": "Host CPU (Recommended: Cloud API or Colab for sub-2s latency)"
+        "description": "Host CPU (Local-first staged Ollama; optional Colab burst if explicitly enabled)"
     }
 
 def get_recommended_settings() -> Dict[str, Any]:
@@ -104,13 +153,21 @@ def get_recommended_settings() -> Dict[str, Any]:
             "grading_model": "llama3.2:3b",
             "expected_latency_sec": 2.0
         }
+    elif hw["gpu_type"] == "amd_vulkan":
+        return {
+            "threads": min(cpu_cores, 8),
+            "batch_size": 1,
+            "fastest_option": "staged_local",
+            "ocr_model": "glm-ocr",
+            "grading_model": "llama3.2:3b",
+            "expected_latency_sec": 12.0
+        }
     else:
-        # CPU host: Cloud API (Mistral/Gemini) is 1.5s vs 120s on CPU
         return {
             "threads": max(1, cpu_cores // 2),
             "batch_size": 1,
-            "fastest_option": "cloud_api",
+            "fastest_option": "staged_local",
             "ocr_model": "glm-ocr",
             "grading_model": "llama3.2:3b",
-            "expected_latency_sec": 1.5
+            "expected_latency_sec": 45.0
         }
