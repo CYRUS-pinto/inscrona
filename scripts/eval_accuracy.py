@@ -18,11 +18,15 @@ import argparse
 import asyncio
 import base64
 import json
+import os
 import statistics
 import sys
 import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+
+# Lane A hard boundary: never send local student-script exceptions/paths to Sentry
+os.environ["SENTRY_DSN"] = ""
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))

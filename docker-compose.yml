@@ -1,0 +1,20 @@
+version: '3.8'
+
+services:
+  inscrona-backend:
+    build: .
+    container_name: inscrona-workstation
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./uploads:/app/uploads
+      - ./results:/app/results
+      - ./database.db:/app/database.db
+    environment:
+      - OLLAMA_URL=http://host.docker.internal:11434
+      - SENTRY_DSN=${SENTRY_DSN:-}
+      - ENVIRONMENT=production
+      - COLAB_INFERENCE_URL=${COLAB_INFERENCE_URL:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

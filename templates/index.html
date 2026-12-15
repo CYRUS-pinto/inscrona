@@ -1205,6 +1205,11 @@
       <span class="status-dot" aria-hidden="true"></span><span id="ocrHealthText">OCR: Checking…</span>
     </button>
     <span class="status-pill" id="modeBadge" title="Inference backend mode" style="font-size:12px;">MODE · local-only</span>
+    <div class="topbar-controls" style="display:flex;gap:8px;margin-right:12px;">
+      <button type="button" class="chip" id="btnRegradeQuestion">Regrade question</button>
+      <button type="button" class="chip" id="btnSubjectAnalytics">Subject analytics</button>
+      <button type="button" class="chip" id="btnBulkCsvExport">Bulk CSV export</button>
+    </div>
     <a class="topbar-link" href="results/export.csv" download>
       <svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
       Export CSV
@@ -3794,6 +3799,56 @@
   pollStatus(); pollOcrHealth(); loadQueue(); switchTab('paneWorkspace');
   setInterval(pollStatus, 30000);
   setInterval(pollOcrHealth, 30000);
+
+  /* ── P2, P4, P5 Controls ── */
+  $('btnRegradeQuestion')?.addEventListener('click', async () => {
+    let qid = prompt("Question ID (e.g. Q2):");
+    if (!qid) return;
+    let rubric = prompt("Updated rubric text:");
+    if (!rubric) return;
+    try {
+      const res = await fetch('/api/results/regrade-question', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({question_id: qid, updated_rubric: rubric})
+      });
+      if (res.status === 401) throw new Error("Unauthorized");
+      if (!res.ok) throw new Error("Failed to regrade");
+      const data = await res.json();
+      showToast(`Regraded ${data.regraded_count} paper(s) successfully.`, 'success');
+      if (typeof loadQueue === 'function') loadQueue();
+      if (typeof fetchClassAnalytics === 'function') fetchClassAnalytics();
+    } catch(err) {
+      showToast('Error: ' + err.message, 'error');
+    }
+  });
+
+  $('btnSubjectAnalytics')?.addEventListener('click', async () => {
+    try {
+      const res = await fetch('/analytics/subjects');
+      if (res.status === 401) throw new Error("Unauthorized");
+      if (!res.ok) throw new Error("Failed to fetch analytics");
+      const data = await res.json();
+      const subjects = Array.isArray(data.subjects) ? data.subjects : [];
+      if (!subjects.length) {
+        showToast("No graded subjects found yet.", 'info');
+        return;
+      }
+      let summary = subjects
+        .map(s => `${s.subject}: ${s.paper_count} papers, Mean ${s.mean_percentage}%, Pass ${s.pass_rate}%`)
+        .join(' | ');
+      showToast(summary, 'info');
+    } catch(err) {
+      showToast('Error: ' + err.message, 'error');
+    }
+  });
+
+  $('btnBulkCsvExport')?.addEventListener('click', () => {
+    let subj = prompt("Subject filter (leave blank for all, Cancel to abort):", "");
+    if (subj === null) return;
+    const clean = subj.trim();
+    window.location.href = "/export/csv/bulk" + (clean ? "?subject=" + encodeURIComponent(clean) : "");
+  });
   </script>
 </body>
 </html>

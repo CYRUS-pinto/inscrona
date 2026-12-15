@@ -36,6 +36,8 @@ from blocks import (
     assess_ocr_quality,
     check_image_quality,
     detect_exam_set,
+    order_pages_by_ocr,
+    check_roll_number_mismatch,
 )
 from hardware import detect_hardware, get_recommended_settings
 from db_audit import (
@@ -296,11 +298,18 @@ def apply_choice_rule(
         q["max_marks"] = max(0.01, float(q.get("max_marks", default_q_max) or default_q_max))
         q["is_optional"] = False
 
+    rule_str = (choice_rule or "all_compulsory").strip().lower()
+    m = _BEST_N_OF_M_RE.search(rule_str)
+    required_n = expected_questions
+    if not required_n and m:
+        required_n = int(m.group(1))
+
     # Under-attempt (M < N): insert explicit 0.0 NOT_ATTEMPTED rows so max_total_marks is never shrunk
-    if expected_questions and len(items) < expected_questions:
+    if required_n and len(items) < required_n:
+        per_q_max = float(items[0].get("max_marks", default_q_max) or default_q_max) if items else float(default_q_max)
         existing_ids = {str(q.get("question_id", "")).upper() for q in items}
         next_num = 1
-        while len(items) < expected_questions:
+        while len(items) < required_n:
             cand = f"Q{next_num}"
             next_num += 1
             if cand in existing_ids:
@@ -310,15 +319,12 @@ def apply_choice_rule(
                 "question_id": cand,
                 "question_text": "",
                 "marks_awarded": 0.0,
-                "max_marks": max(0.01, float(default_q_max)),
+                "max_marks": max(0.01, per_q_max),
                 "confidence": 1.0,
                 "feedback": "Not attempted (missing question)",
                 "criterion_scores": {},
                 "is_optional": False,
             })
-
-    rule_str = (choice_rule or "all_compulsory").strip().lower()
-    m = _BEST_N_OF_M_RE.search(rule_str)
     n_count = len(items)
     if m:
         keep_n = max(1, min(int(m.group(1)), len(items)))
@@ -1705,8 +1711,9 @@ async def grade(
         raise HTTPException(status_code=400, detail=f"Cannot open image: {e}")
 
     img_quality = check_image_quality(jpeg_bytes)
-    if img_quality["recommended_action"] != "ACCEPT":
-        logger.warning(f"[{job_id}] Pre-OCR image quality {img_quality['recommended_action']}: {img_quality['issues']}")
+    quality_action = img_quality.get("recommended_action", "ACCEPT")
+    if quality_action != "ACCEPT":
+        logger.warning(f"[{job_id}] Pre-OCR image quality {quality_action}: {img_quality.get('issues')}")
 
     # -- 3. Convert to base64 --
     image_b64 = base64.b64encode(jpeg_bytes).decode()
@@ -1790,6 +1797,12 @@ async def grade(
         flags.append("minimal_ocr_text")
     if not result.get("question_grades"):
         flags.append("no_question_breakdown")
+    if quality_action in ("WARN", "RETAKE"):
+        if "image_quality_warning" not in flags:
+            flags.append("image_quality_warning")
+    if quality_action == "RETAKE":
+        if "needs_review" not in flags:
+            flags.append("needs_review")
 
     result_data["flags"] = flags
 
@@ -2477,6 +2490,7 @@ async def grade_booklet(
     rubric: str = Form(default="Rate the answer on a scale of 0-20 for content accuracy, completeness, and clarity."),
     question_paper: str = Form(default=""),
     choice_rule: Optional[str] = Form(default=None),
+    submitted_reg: Optional[str] = Form(default=None),
 ):
     """End-to-end multi-page booklet grading: Phase 1 GLM-OCR across all pages
     (single model load, keep_alive=0 on last page) -> stitch -> Phase 2 holistic grading."""
@@ -2486,7 +2500,7 @@ async def grade_booklet(
         raise HTTPException(status_code=404, detail=f"No booklet pages registered for {job_id}")
 
     t0 = time.perf_counter()
-    page_texts: List[str] = []
+    page_ocr_entries: List[Dict[str, Any]] = []
     first_page_path: Optional[Path] = None
 
     for idx, page in enumerate(pages):
@@ -2509,9 +2523,12 @@ async def grade_booklet(
             num_ctx=8192,
         )
         cleaned_page = clean_duplicate_ocr_loops(raw_page_ocr)
-        page_texts.append(f"[Page {page['page_num']}]\n{cleaned_page}".strip())
+        page_ocr_entries.append({"page_num": page["page_num"], "ocr_text": cleaned_page})
 
-    stitched_ocr = "\n\n".join(page_texts).strip()
+    ordered_res = order_pages_by_ocr(page_ocr_entries)
+    stitched_ocr = "\n\n".join([f"[Page {p['page_num']}]\n{p['ocr_text']}" for p in ordered_res["pages"]]).strip()
+    roll_check = check_roll_number_mismatch(submitted_reg, stitched_ocr) if submitted_reg else {}
+    
     ocr_check = assess_ocr_quality(stitched_ocr)
     if not ocr_check["ok"]:
         parsed = {
@@ -2544,6 +2561,10 @@ async def grade_booklet(
         flags = list(parsed.get("flags", []) or [])
         if "multi_page_booklet" not in flags:
             flags.append("multi_page_booklet")
+        if ordered_res.get("reordered"):
+            flags.append("pages_reordered")
+        if roll_check.get("mismatch"):
+            flags.append("roll_number_mismatch")
         parsed["flags"] = flags
 
     elapsed_ms = int((time.perf_counter() - t0) * 1000)
