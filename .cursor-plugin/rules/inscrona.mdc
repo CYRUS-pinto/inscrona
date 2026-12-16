@@ -1,0 +1,6 @@
+# Inscrona Design Rules
+
+- **Anti-Slop:** Use Park UI primitives where possible.
+- **Tokens:** Always reference `--brand`, `--ink`, and `--radius` from `DESIGN.md`.
+- **Constraint:** NO speculative UI complexity.
+- **Accessibility:** Mandatory `focus-visible` states.

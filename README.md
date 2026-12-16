@@ -56,10 +56,10 @@ Copy the generated `https://*.free.pinggy.link` URL and open it in your phone's 
 | `/grade` | POST | Grade an image (multipart `file` + `rubric` form fields) |
 | `/results` | GET | List all past graded submissions |
 | `/results/export.csv` | GET | Download grades as CSV |
+| `/sync/export` | GET | Download database |
+| `/sync/import` | POST | Upload database |
 
 ## Project Structure
-
-```
 Inscrona/
 ├── main.py              # FastAPI application
 ├── start.py             # Launcher with pre-flight checks

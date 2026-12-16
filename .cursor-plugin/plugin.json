@@ -1,0 +1,24 @@
+{
+  "name": "inscrona",
+  "version": "0.1.0",
+  "description": "Inscrona AI-assisted grading workstation automation.",
+  "author": "Council Lead",
+  "commands": [
+    {
+      "name": "run-grading",
+      "description": "Run the grading pipeline on queued files.",
+      "path": "batch.py"
+    }
+  ],
+  "rules": [
+    {
+      "path": "rules/inscrona.mdc",
+      "description": "Enforce design and code standards."
+    }
+  ],
+  "skills": [
+    "skills/inscrona-grading-pipeline",
+    "skills/inscrona-design-system",
+    "skills/inscrona-sync-architecture"
+  ]
+}

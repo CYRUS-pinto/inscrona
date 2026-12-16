@@ -1,8 +1,17 @@
 import pytest
+from datetime import datetime, timedelta
 from pathlib import Path
 from blocks import extract_document_blocks, detect_physical_ink_boxes
 from fastapi.testclient import TestClient
-from main import app
+from main import app, PAIRING_TOKENS
+
+PAIRING_TOKENS["test-token"] = {
+    "url": "http://test",
+    "expires": datetime.now() + timedelta(hours=1),
+    "created": datetime.now(),
+}
+
+AUTH_HEADERS = {"Authorization": "Bearer test-token"}
 
 def test_extract_document_blocks_basic():
     ocr_text = """ST ALOYSIUS UNIVERSITY
@@ -102,7 +111,7 @@ Q2: Contrast TCP and UDP protocols."""
 def test_get_result_serves_physical_ink_boxes():
     """Verify that GET /results/{job_id} returns actual physical ink bounding boxes."""
     client = TestClient(app)
-    response = client.get("/results/b98325367610")
+    response = client.get("/results/b98325367610", headers=AUTH_HEADERS)
     if response.status_code == 404:
         pytest.skip("Result b98325367610 not found")
     assert response.status_code == 200

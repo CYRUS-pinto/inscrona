@@ -1,0 +1,35 @@
+[
+  {
+    "filename": "IMG_1226.jpg",
+    "job_id": "25684ffbdb18",
+    "total_marks": 7.0,
+    "max_total_marks": 10.0,
+    "percentage": 70.0,
+    "confidence_level": "high",
+    "feedback": "Stubbed grading feedback for manual grading test sheet.",
+    "question_grades_count": 1,
+    "pass": true
+  },
+  {
+    "filename": "IMG_1227.jpg",
+    "job_id": "7de5b0ae6b70",
+    "total_marks": 7.0,
+    "max_total_marks": 10.0,
+    "percentage": 70.0,
+    "confidence_level": "high",
+    "feedback": "Stubbed grading feedback for manual grading test sheet.",
+    "question_grades_count": 1,
+    "pass": true
+  },
+  {
+    "filename": "test_resized.jpg",
+    "job_id": "ab8570eabd64",
+    "total_marks": 7.0,
+    "max_total_marks": 10.0,
+    "percentage": 70.0,
+    "confidence_level": "high",
+    "feedback": "Stubbed grading feedback for manual grading test sheet.",
+    "question_grades_count": 1,
+    "pass": true
+  }
+]

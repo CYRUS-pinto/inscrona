@@ -1,0 +1,9 @@
+{
+  "status_code": 200,
+  "response_time": 0.0362,
+  "percentage": 70.0,
+  "question_grades_length": 1,
+  "has_feedback": true,
+  "has_ocr_text": true,
+  "confidence_level": "high"
+}

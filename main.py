@@ -11,7 +11,7 @@ import hashlib
 import asyncio
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Dict, Set, Optional, List, Any
+from typing import Dict, Set, Optional, List, Any, Union
 from functools import lru_cache
 from contextlib import asynccontextmanager
 
@@ -29,8 +29,15 @@ from loguru import logger
 from pydantic import BaseModel, Field, field_validator
 from pydantic.types import PositiveInt
 from batch import StagedBatchManager
+from sync import router as sync_router
 from cloud_api import cloud_grade, is_cloud_api_available
-from blocks import extract_document_blocks, extract_student_identity
+from blocks import (
+    extract_document_blocks,
+    extract_student_identity,
+    check_image_quality,
+    order_pages_by_ocr,
+    check_roll_number_mismatch,
+)
 from hardware import detect_hardware, get_recommended_settings
 
 
@@ -62,15 +69,14 @@ _load_dotenv()
 # ---------------------------------------------------------------------------
 # Sentry initialization
 # ---------------------------------------------------------------------------
-SENTRY_DSN = "https://fb59bcf7c053c5dc895b6e61de94a571@o4511881652076544.ingest.de.sentry.io/4512032347717712"
-sentry_sdk.init(
-    dsn=SENTRY_DSN,
-    send_default_pii=True,
-    traces_sample_rate=0.1,
-    profiles_sample_rate=0.1,
-    environment=os.getenv("ENVIRONMENT", "development"),
-)
-logger.info("Sentry initialized")
+SENTRY_DSN = os.environ.get("SENTRY_DSN")
+if SENTRY_DSN:
+    sentry_sdk.init(
+        dsn=SENTRY_DSN,
+    )
+    logger.info("Sentry initialized")
+else:
+    logger.info("Sentry DSN not set, error reporting disabled")
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -191,6 +197,7 @@ class GradeResult(BaseModel):
     student_name: Optional[str] = Field(default=None)
     choice_rule: Optional[str] = Field(default=None)
     choice_options: Optional[Dict[str, Any]] = Field(default=None)
+    image_quality_warning: Optional[Dict[str, Any]] = Field(default=None)
     created_at: datetime = Field(default_factory=datetime.utcnow)
     
     @property
@@ -215,15 +222,112 @@ class GradeRequest(BaseModel):
     return_ocr: bool = Field(default=True)
     return_question_breakdown: bool = Field(default=False)
 
+
+# ---------------------------------------------------------------------------
+# Answer Key & Question Paper Upload Schemas
+# ---------------------------------------------------------------------------
+
+class AnswerKeyQuestion(BaseModel):
+    """A single question in a structured answer key."""
+    question_id: str = Field(..., min_length=1)
+    answer_text: str = Field(default="", max_length=5000)
+    max_marks: float = Field(default=1.0, ge=0)
+    confidence: float = Field(default=0.5, ge=0.0, le=1.0)
+    section: Optional[str] = Field(default=None, max_length=100)
+    part: Optional[str] = Field(default=None, max_length=50)
+    is_optional: bool = Field(default=False)
+
+
+class AnswerKeyUpload(BaseModel):
+    """Request model for answer key upload."""
+    exam_id: str = Field(..., min_length=1, max_length=100)
+    version: str = Field(default="Set A", max_length=50)
+    is_active: bool = Field(default=True)
+
+
+class AnswerKeyResponse(BaseModel):
+    """Response model for answer key upload — structured key teacher can confirm/edit."""
+    job_id: str = Field(..., min_length=1)
+    exam_id: str = Field(..., min_length=1)
+    version: str = Field(..., max_length=50)
+    is_active: bool = Field(default=True)
+    questions: List[AnswerKeyQuestion] = Field(default_factory=list)
+    ocr_text: str = Field(default="", max_length=50000)
+    layout_blocks: List[Dict[str, Any]] = Field(default_factory=list)
+    status: str = Field(default="pending_confirmation", max_length=50)
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+
+
+class QuestionSection(BaseModel):
+    """A section within a question paper."""
+    section_id: str = Field(default="", max_length=100)
+    section_title: str = Field(default="", max_length=200)
+    instructions: str = Field(default="", max_length=2000)
+    questions: List[AnswerKeyQuestion] = Field(default_factory=list)
+
+
+class QuestionPaperUpload(BaseModel):
+    """Request model for question paper upload."""
+    exam_id: str = Field(..., min_length=1, max_length=100)
+    title: str = Field(default="", max_length=200)
+    instructions: str = Field(default="", max_length=2000)
+
+
+class QuestionPaperResponse(BaseModel):
+    """Response model for question paper upload — structured paper driving grading."""
+    job_id: str = Field(..., min_length=1)
+    exam_id: str = Field(..., min_length=1)
+    title: str = Field(default="", max_length=200)
+    instructions: str = Field(default="", max_length=2000)
+    sections: List[QuestionSection] = Field(default_factory=list)
+    ocr_text: str = Field(default="", max_length=50000)
+    layout_blocks: List[Dict[str, Any]] = Field(default_factory=list)
+    diagram_regions: List[Dict[str, Any]] = Field(default_factory=list)
+    status: str = Field(default="pending_confirmation", max_length=50)
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+
+
+# ---------------------------------------------------------------------------
+# PP-DocLayout Layout Detection (Phase 1 stub — Phase 2 integrates real model)
+# ---------------------------------------------------------------------------
+
+def pp_doclayout_stub(image_path: Union[str, Path]) -> Dict[str, Any]:
+    """Stub PP-DocLayout layout detection.
+
+    Phase 1 placeholder — returns structured layout placeholders derived from
+    image dimensions and basic heuristics. Phase 2 will integrate the real
+    PP-DocLayout model for question-number/marks/section/diagram detection.
+    """
+    path = Path(image_path)
+    try:
+        with Image.open(path) as img:
+            width, height = img.size
+    except Exception:
+        width, height = 1000, 1400
+
+    # Heuristic block guesses based on page geometry (stub only).
+    blocks = [
+        {"type": "header", "box_2d": [40, 40, width - 40, 120], "text": ""},
+        {"type": "question_block", "box_2d": [40, 140, width - 40, height - 120], "text": ""},
+    ]
+
+    return {
+        "sections": [],
+        "questions": [],
+        "diagram_regions": [],
+        "layout_blocks": blocks,
+        "stub": True,
+        "image_size": [width, height],
+    }
+
+
 # ---------------------------------------------------------------------------
 # FastAPI app
 # ---------------------------------------------------------------------------
 
 app = FastAPI(title="Inscrona", version="0.1.0")
+app.include_router(sync_router)
 batch_mgr = StagedBatchManager(db_path="database.db")
-
-
-
 
 @app.get("/hardware")
 def get_hardware_info():
@@ -256,7 +360,7 @@ def index():
 
 
 @app.get("/results")
-def list_results():
+def list_results(token: str = Depends(verify_token)):
     """Return a list of all graded jobs with summary info."""
     results = []
     for p in sorted(RESULT_DIR.glob("*_grade.json"), key=lambda f: f.stat().st_mtime, reverse=True):
@@ -286,7 +390,7 @@ def list_results():
 
 
 @app.get("/results/export.csv")
-def export_csv():
+def export_csv(token: str = Depends(verify_token)):
     """Stream a CSV of all grading results."""
     def generate():
         buf = io.StringIO()
@@ -321,7 +425,7 @@ def export_csv():
 
 
 @app.get("/results/{job_id}/image")
-def get_result_image(job_id: str):
+def get_result_image(job_id: str, token: str = Depends(verify_token)):
     """Serve the student answer sheet image for a given job."""
     for ext in (".jpg", ".jpeg", ".png", ".webp"):
         p = UPLOAD_DIR / f"{job_id}{ext}"
@@ -334,7 +438,7 @@ def get_result_image(job_id: str):
     raise HTTPException(status_code=404, detail="Image not found")
 
 @app.get("/results/{job_id}")
-def get_result(job_id: str):
+def get_result(job_id: str, token: str = Depends(verify_token)):
     """Return the full grading result for a specific job."""
     result_path = RESULT_DIR / f"{job_id}_grade.json"
     if not result_path.exists():
@@ -418,6 +522,249 @@ def get_result(job_id: str):
 
 
 # ---------------------------------------------------------------------------
+# Answer Key & Question Paper Upload Endpoints
+# ---------------------------------------------------------------------------
+
+# In-memory registries for stored answer keys and question papers (exam_id -> data)
+ANSWER_KEYS: Dict[str, AnswerKeyResponse] = {}
+QUESTION_PAPERS: Dict[str, QuestionPaperResponse] = {}
+
+
+def _save_uploaded_file(raw_bytes: bytes, filename: str, prefix: str) -> tuple[str, Path]:
+    """Save raw uploaded bytes to uploads/ and return (job_id, saved_path)."""
+    job_id = uuid.uuid4().hex[:12]
+    ext = Path(filename or "upload.jpg").suffix.lower()
+    if ext not in {'.jpg', '.jpeg', '.png', '.heic', '.heif', '.webp'}:
+        ext = '.jpg'
+    saved_path = UPLOAD_DIR / f"{prefix}_{job_id}{ext}"
+    saved_path.write_bytes(raw_bytes)
+    return job_id, saved_path
+
+
+def _prep_image_for_ocr(saved_path: Path) -> str:
+    """Convert/sanitize image and return base64 string ready for OCR."""
+    try:
+        img = Image.open(saved_path)
+        img.verify()
+        img = Image.open(saved_path)
+        ext = saved_path.suffix.lower()
+        if ext in (".heic", ".heif"):
+            jpeg_path = UPLOAD_DIR / f"{saved_path.stem}.jpg"
+            img.save(jpeg_path, "JPEG", quality=90, optimize=True)
+            saved_path.unlink()
+            saved_path = jpeg_path
+    except Exception:
+        pass
+    w, h = Image.open(saved_path).size
+    if max(w, h) > OCR_LONGEST_EDGE:
+        scale = OCR_LONGEST_EDGE / max(w, h)
+        new_size = (int(w * scale), int(h * scale))
+        img = Image.open(saved_path).resize(new_size, Image.LANCZOS)
+        img.save(saved_path, "JPEG", quality=OCR_JPEG_QUALITY, optimize=True)
+    with open(saved_path, "rb") as f:
+        return base64.b64encode(f.read()).decode()
+
+
+@app.post("/api/answer-key", response_model=AnswerKeyResponse)
+async def upload_answer_key(
+    file: UploadFile = File(...),
+    exam_id: str = Form(...),
+    version: str = Form(default="Set A"),
+    is_active: str = Form(default="true"),
+    token: str = Depends(verify_token),
+):
+    """Upload an answer key image. OCR + PP-DocLayout structure it per question."""
+    job_id = uuid.uuid4().hex[:12]
+    raw_bytes = await file.read()
+    if not raw_bytes:
+        raise HTTPException(status_code=400, detail="Empty file uploaded")
+
+    job_id, saved_path = _save_uploaded_file(raw_bytes, file.filename or "answer_key.jpg", "key")
+
+    try:
+        image_b64 = _prep_image_for_ocr(saved_path)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Cannot process image: {e}")
+
+    # OCR the answer key
+    ocr_text = await asyncio.to_thread(
+        _ollama_generate, LOCAL_OCR_MODEL, _ocr_prompt(),
+        images=[image_b64], keep_alive=0, num_ctx=8192,
+    )
+
+    # PP-DocLayout layout detection (stub)
+    layout = pp_doclayout_stub(saved_path)
+
+    # Build structured questions from layout/OCR (stub: single block per question region)
+    questions: List[AnswerKeyQuestion] = []
+    q_index = 1
+    for block in layout.get("layout_blocks", []):
+        if block.get("type") == "question_block":
+            questions.append(AnswerKeyQuestion(
+                question_id=f"Q{q_index}",
+                answer_text="",
+                max_marks=1.0,
+                confidence=0.5,
+                section=block.get("section"),
+                part=block.get("part"),
+                is_optional=False,
+            ))
+            q_index += 1
+    if not questions:
+        questions.append(AnswerKeyQuestion(question_id="Q1", answer_text="", max_marks=1.0, confidence=0.5))
+
+    active = is_active.lower() in ("true", "1", "yes", "on")
+
+    response = AnswerKeyResponse(
+        job_id=job_id,
+        exam_id=exam_id,
+        version=version,
+        is_active=active,
+        questions=questions,
+        ocr_text=ocr_text,
+        layout_blocks=layout.get("layout_blocks", []),
+        status="pending_confirmation",
+    )
+
+    # Deactivate other versions of this exam if this one is active
+    if active:
+        for existing in ANSWER_KEYS.values():
+            if existing.exam_id == exam_id and existing.job_id != job_id:
+                existing.is_active = False
+
+    ANSWER_KEYS[job_id] = response
+    # Persist to disk
+    key_path = UPLOAD_DIR / f"{job_id}_answer_key.json"
+    key_path.write_text(json.dumps(response.model_dump(), indent=2, default=str), encoding="utf-8")
+
+    logger.info(f"[{job_id}] Answer key uploaded: exam={exam_id} version={version} q_count={len(questions)}")
+    return response
+
+
+@app.get("/api/answer-key/{exam_id}", response_model=List[AnswerKeyResponse])
+async def list_answer_keys(exam_id: str, token: str = Depends(verify_token)):
+    """Return all stored answer keys for a given exam ID."""
+    return [k for k in ANSWER_KEYS.values() if k.exam_id == exam_id]
+
+
+@app.get("/api/answer-key/by-job/{job_id}", response_model=AnswerKeyResponse)
+async def get_answer_key_by_job(job_id: str, token: str = Depends(verify_token)):
+    """Return a stored answer key by job ID."""
+    key = ANSWER_KEYS.get(job_id)
+    if not key:
+        # Try loading from disk
+        key_path = UPLOAD_DIR / f"{job_id}_answer_key.json"
+        if key_path.exists():
+            try:
+                data = json.loads(key_path.read_text(encoding="utf-8"))
+                key = AnswerKeyResponse(**data)
+                ANSWER_KEYS[job_id] = key
+            except Exception:
+                raise HTTPException(status_code=404, detail=f"Answer key {job_id} not found")
+        else:
+            raise HTTPException(status_code=404, detail=f"Answer key {job_id} not found")
+    return key
+
+
+@app.post("/api/question-paper", response_model=QuestionPaperResponse)
+async def upload_question_paper(
+    file: UploadFile = File(...),
+    exam_id: str = Form(...),
+    title: str = Form(default=""),
+    instructions: str = Form(default=""),
+    token: str = Depends(verify_token),
+):
+    """Upload a question paper image. PP-DocLayout scans structure; OCR extracts text."""
+    job_id = uuid.uuid4().hex[:12]
+    raw_bytes = await file.read()
+    if not raw_bytes:
+        raise HTTPException(status_code=400, detail="Empty file uploaded")
+
+    job_id, saved_path = _save_uploaded_file(raw_bytes, file.filename or "question_paper.jpg", "qp")
+
+    try:
+        image_b64 = _prep_image_for_ocr(saved_path)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Cannot process image: {e}")
+
+    # OCR the question paper
+    ocr_text = await asyncio.to_thread(
+        _ollama_generate, LOCAL_OCR_MODEL, _ocr_prompt(),
+        images=[image_b64], keep_alive=0, num_ctx=8192,
+    )
+
+    # PP-DocLayout layout detection (stub)
+    layout = pp_doclayout_stub(saved_path)
+
+    # Build sections/questions from layout (stub)
+    sections: List[QuestionSection] = []
+    section = QuestionSection(
+        section_id="S1",
+        section_title="Section A",
+        instructions=instructions,
+        questions=[],
+    )
+    q_index = 1
+    for block in layout.get("layout_blocks", []):
+        if block.get("type") == "question_block":
+            section.questions.append(AnswerKeyQuestion(
+                question_id=f"Q{q_index}",
+                answer_text="",
+                max_marks=1.0,
+                confidence=0.5,
+                is_optional=False,
+            ))
+            q_index += 1
+    if not section.questions:
+        section.questions.append(AnswerKeyQuestion(question_id="Q1", answer_text="", max_marks=1.0, confidence=0.5))
+    sections.append(section)
+
+    response = QuestionPaperResponse(
+        job_id=job_id,
+        exam_id=exam_id,
+        title=title,
+        instructions=instructions,
+        sections=sections,
+        ocr_text=ocr_text,
+        layout_blocks=layout.get("layout_blocks", []),
+        diagram_regions=layout.get("diagram_regions", []),
+        status="pending_confirmation",
+    )
+
+    QUESTION_PAPERS[job_id] = response
+    # Persist to disk
+    qp_path = UPLOAD_DIR / f"{job_id}_question_paper.json"
+    qp_path.write_text(json.dumps(response.model_dump(), indent=2, default=str), encoding="utf-8")
+
+    logger.info(f"[{job_id}] Question paper uploaded: exam={exam_id} title={title} sections={len(sections)}")
+    return response
+
+
+@app.get("/api/question-paper/{exam_id}", response_model=List[QuestionPaperResponse])
+async def list_question_papers(exam_id: str, token: str = Depends(verify_token)):
+    """Return all stored question papers for a given exam ID."""
+    return [p for p in QUESTION_PAPERS.values() if p.exam_id == exam_id]
+
+
+@app.get("/api/question-paper/by-job/{job_id}", response_model=QuestionPaperResponse)
+async def get_question_paper_by_job(job_id: str, token: str = Depends(verify_token)):
+    """Return a stored question paper by job ID."""
+    paper = QUESTION_PAPERS.get(job_id)
+    if not paper:
+        qp_path = UPLOAD_DIR / f"{job_id}_question_paper.json"
+        if qp_path.exists():
+            try:
+                data = json.loads(qp_path.read_text(encoding="utf-8"))
+                paper = QuestionPaperResponse(**data)
+                QUESTION_PAPERS[job_id] = paper
+            except Exception:
+                raise HTTPException(status_code=404, detail=f"Question paper {job_id} not found")
+        else:
+            raise HTTPException(status_code=404, detail=f"Question paper {job_id} not found")
+    return paper
+
+
+# ---------------------------------------------------------------------------
 # Improved OCR and Grading Prompts
 # ---------------------------------------------------------------------------
 
@@ -497,6 +844,7 @@ async def grade(
     return_question_breakdown: bool = Form(default=True),
     burst: bool = Form(default=True),
     warm: bool = Form(default=False),
+    token: str = Depends(verify_token),
 ):
     """Grade a student answer sheet image."""
     job_id = uuid.uuid4().hex[:12]
@@ -542,6 +890,25 @@ async def grade(
         img = img.resize(new_size, Image.LANCZOS)
         img.save(saved_path, "JPEG", quality=OCR_JPEG_QUALITY, optimize=True)
         logger.info(f"[{job_id}] Resized {w}x{h} -> {new_size[0]}x{new_size[1]} (edge={OCR_LONGEST_EDGE}, q={OCR_JPEG_QUALITY})")
+
+    # -- 2b. Image quality check --
+    quality = check_image_quality(saved_path)
+    if quality.get("is_poor"):
+        logger.warning(f"[{job_id}] Image quality poor: {quality.get('quality_flags')}")
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "error": "poor_image_quality",
+                "quality_flags": quality.get("quality_flags", []),
+                "recommended_action": quality.get("recommended_action"),
+            },
+        )
+    image_quality_warning = None
+    if quality.get("quality_flags"):
+        image_quality_warning = {
+            "quality_flags": quality.get("quality_flags", []),
+            "recommended_action": quality.get("recommended_action"),
+        }
 
     # -- 3. Convert to base64 --
     with open(saved_path, "rb") as f:
@@ -642,6 +1009,10 @@ async def grade(
         result_data.get("question_grades", []),
         image_path=saved_path
     )
+
+    # Attach image quality warning if acceptable but flagged
+    if image_quality_warning:
+        result_data["image_quality_warning"] = image_quality_warning
 
     # Validate and create result
     try:
@@ -797,6 +1168,11 @@ async def _process_staged_batch(batch_id: str, rubric: str, engine: str):
         jid = p["job_id"]
         img_path = p.get("file_path")
         try:
+            # Re-order pages by OCR before running vision OCR
+            page_order = order_pages_by_ocr(img_path)
+            if page_order.get("pages_reordered"):
+                p["page_order"] = page_order.get("page_order", [])
+                logger.info(f"[batch {batch_id}] Paper {jid} pages reordered: {p['page_order']}")
             raw_bytes = Path(img_path).read_bytes()
             b64 = base64.b64encode(raw_bytes).decode()
             ocr_text = await asyncio.to_thread(
@@ -821,6 +1197,7 @@ async def create_batch_grade(
     files: List[UploadFile] = File(...),
     rubric: str = Form(default="Rate the answer on a scale of 0-10 for content accuracy, completeness, and clarity."),
     engine: str = Form(default="auto"),
+    token: str = Depends(verify_token),
 ):
     if not files:
         raise HTTPException(status_code=400, detail="No files provided")
@@ -852,10 +1229,29 @@ async def create_batch_grade(
         except Exception as e:
             logger.warning(f"Image preprocessing warning for {f.filename}: {e}")
 
+        # Image quality check
+        quality = check_image_quality(saved_path)
+        image_quality_warning = None
+        if quality.get("quality_flags"):
+            image_quality_warning = {
+                "quality_flags": quality.get("quality_flags", []),
+                "recommended_action": quality.get("recommended_action"),
+            }
+
+        # Roll number mismatch (no OCR yet at upload; baseline check)
+        roll_check = check_roll_number_mismatch("")
+
+        # Page ordering (single frame => no reorder)
+        pages_order = order_pages_by_ocr(saved_path)
+
         batch_items.append({
             "job_id": jid,
             "filename": f.filename or f"{jid}.jpg",
-            "file_path": str(saved_path)
+            "file_path": str(saved_path),
+            "image_quality_warning": image_quality_warning,
+            "roll_number_mismatch": roll_check.get("roll_number_mismatch", False),
+            "pages_reordered": pages_order.get("pages_reordered", False),
+            "page_order": pages_order.get("page_order", [1]),
         })
 
     if not batch_items:
@@ -877,7 +1273,7 @@ async def create_batch_grade(
 
 
 @app.get("/grade/batch/{batch_id}")
-async def get_batch_status(batch_id: str):
+async def get_batch_status(batch_id: str, token: str = Depends(verify_token)):
     try:
         return await batch_mgr.get_status(batch_id)
     except ValueError as e:
@@ -887,7 +1283,8 @@ async def get_batch_status(batch_id: str):
 @app.post("/grade/batch/{batch_id}/regrade")
 async def regrade_batch(
     batch_id: str,
-    rubric: str = Form(...)
+    rubric: str = Form(...),
+    token: str = Depends(verify_token),
 ):
     try:
         await batch_mgr.reset_batch_for_regrade(batch_id, rubric)

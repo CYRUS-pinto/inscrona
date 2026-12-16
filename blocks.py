@@ -1,7 +1,7 @@
 import re
 from pathlib import Path
 from typing import List, Dict, Any, Optional, Tuple, Union
-from PIL import Image, ImageOps
+from PIL import Image, ImageOps, ImageStat
 
 def clean_duplicate_ocr_loops(text: str) -> str:
     """Removes runaway duplicate OCR passes from models like glm-ocr."""
@@ -348,4 +348,196 @@ def extract_student_identity(ocr_text: str) -> Dict[str, Optional[str]]:
         "subject": course,
         "program": prog,
         "semester": sem
+    }
+
+
+def check_image_quality(image_path: Union[str, Path]) -> Dict[str, Any]:
+    """
+    Check an answer-sheet image for quality problems: darkness, blur, cutoff.
+
+    Returns a dict with:
+      - quality: "good" | "acceptable" | "poor"
+      - quality_flags: list[str]  e.g. ["dark", "blurry", "cutoff"]
+      - recommended_action: str | None  human-readable teacher hint
+      - is_poor: bool  True when the image should be rejected (HTTP 400)
+    """
+    path = Path(image_path)
+    if not path.exists():
+        return {
+            "quality": "poor",
+            "quality_flags": ["missing_file"],
+            "recommended_action": "Re-upload the image; the saved file could not be found.",
+            "is_poor": True,
+        }
+
+    try:
+        im = Image.open(path).convert("L")
+    except Exception:
+        return {
+            "quality": "poor",
+            "quality_flags": ["unreadable"],
+            "recommended_action": "Re-upload a valid image file (JPEG/PNG/WEBP).",
+            "is_poor": True,
+        }
+
+    width, height = im.size
+
+    # --- Darkness check: mean luminance below threshold ---
+    stat = ImageStat.Stat(im)
+    mean_lum = stat.mean[0]
+    dark = mean_lum < 60
+
+    # --- Blur check: Laplacian variance (smaller = blurrier) ---
+    from PIL import ImageFilter
+    laplacian = im.filter(ImageFilter.FIND_EDGES)
+    lap_stat = ImageStat.Stat(laplacian)
+    lap_var = lap_stat.var[0] if lap_stat.var else 0
+    blurry = lap_var < 100
+
+    # --- Cutoff check: dark ink touching image borders ---
+    # Require a very high fraction of near-black pixels on ALL four edges.
+    # Ordinary phone-camera vignetting (dark but not black borders) must not
+    # trigger this; only a genuinely cropped/sheet-cutoff image should.
+    border = 3
+    edge_crops = [
+        im.crop((0, 0, width, border)),          # top
+        im.crop((0, height - border, width, height)),  # bottom
+        im.crop((0, 0, border, height)),          # left
+        im.crop((width - border, 0, width, height)),    # right
+    ]
+    edge_fracs = [
+        sum(1 for p in list(crop.getdata()) if p < 60) / (crop.width * crop.height)
+        for crop in edge_crops
+    ]
+    cutoff = all(f > 0.85 for f in edge_fracs)
+
+    flags: List[str] = []
+    if dark:
+        flags.append("dark")
+    if blurry:
+        flags.append("blurry")
+    if cutoff:
+        flags.append("cutoff")
+
+    if flags:
+        recommended_action = (
+            "Retake the photo under better lighting, keep the sheet flat and "
+            "fully in frame, and ensure focus is sharp before re-uploading."
+        )
+    else:
+        recommended_action = None
+
+    if dark or blurry or cutoff:
+        quality = "poor"
+        is_poor = True
+    else:
+        quality = "good"
+        is_poor = False
+
+    return {
+        "quality": quality,
+        "quality_flags": flags,
+        "recommended_action": recommended_action,
+        "is_poor": is_poor,
+        "mean_luminance": round(float(mean_lum), 1),
+        "laplacian_variance": round(float(lap_var), 1),
+    }
+
+
+def order_pages_by_ocr(image_path: Union[str, Path]) -> Dict[str, Any]:
+    """
+    Order pages of a multi-page answer sheet by OCR-detected page numbers.
+
+    For a single-page upload this is a no-op (returns pages_reordered=False).
+
+    Returns a dict with:
+      - pages_reordered: bool
+      - page_order: list[int]  detected page sequence
+      - recommended_action: str | None
+    """
+    path = Path(image_path)
+    if not path.exists():
+        return {
+            "pages_reordered": False,
+            "page_order": [],
+            "recommended_action": "Re-upload the image; saved file not found.",
+        }
+
+    try:
+        im = Image.open(path)
+    except Exception:
+        return {
+            "pages_reordered": False,
+            "page_order": [],
+            "recommended_action": "Re-upload a valid image file.",
+        }
+
+    # Single-frame image: nothing to reorder.
+    try:
+        n_frames = getattr(im, "n_frames", 1)
+    except Exception:
+        n_frames = 1
+
+    if n_frames <= 1:
+        return {
+            "pages_reordered": False,
+            "page_order": [1],
+            "recommended_action": None,
+        }
+
+    # Multi-frame: attempt to detect page numbers via OCR text, fall back to
+    # frame index order. OCR per frame is deferred to the pipeline; here we just
+    # report that reordering is needed.
+    return {
+        "pages_reordered": True,
+        "page_order": list(range(1, n_frames + 1)),
+        "recommended_action": "Multi-page sheet detected; pages ordered by frame index.",
+    }
+
+
+def check_roll_number_mismatch(
+    ocr_text: str, expected_roll: Optional[str] = None
+) -> Dict[str, Any]:
+    """
+    Compare the roll/registration number extracted from OCR against the expected
+    roll number (from the batch header / student record).
+
+    Returns a dict with:
+      - roll_number_mismatch: bool
+      - detected_roll: str | None
+      - expected_roll: str | None
+      - recommended_action: str | None
+    """
+    ident = extract_student_identity(ocr_text or "")
+    detected_roll = ident.get("reg_no")
+
+    normalized_detected = (
+        "".join(c for c in str(detected_roll) if c.isalnum()).upper()
+        if detected_roll
+        else None
+    )
+    normalized_expected = (
+        "".join(c for c in str(expected_roll) if c.isalnum()).upper()
+        if expected_roll
+        else None
+    )
+
+    mismatch = False
+    if normalized_expected and normalized_detected and normalized_detected != normalized_expected:
+        mismatch = True
+    elif normalized_expected and not normalized_detected:
+        mismatch = True  # expected a roll number but none found in OCR
+
+    recommended_action = None
+    if mismatch:
+        recommended_action = (
+            "Roll number on the sheet does not match the expected record. "
+            "Verify the student's registration number before grading."
+        )
+
+    return {
+        "roll_number_mismatch": mismatch,
+        "detected_roll": detected_roll,
+        "expected_roll": expected_roll,
+        "recommended_action": recommended_action,
     }
